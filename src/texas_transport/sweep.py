@@ -87,8 +87,8 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
     psi = np.zeros((n_cells, len(directions)))
 
     for m, direction in enumerate(directions):
-        # TODO 1: Use the same dot product as in two_cell_quad.py.
-        # The result should have one number per cell and face.
+        # Project the direction onto each outward normal to get one
+        # signed value per cell face.
         face_dots = normals @ direction
 
         # Visit any cell whose upstream cells have already been solved.
@@ -100,13 +100,12 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
                 if solved[cell]:
                     continue
 
-                # TODO 2: Find this cell's incoming and outgoing face indices
-                # using the signs of face_dots[cell]. Zero means no crossing.
-                # Then skip the cell if an incoming interior neighbor is
-                # still unsolved. A boundary face (-1) has no dependency.
+                # Negative projections mark incoming faces. Positive ones mark
+                # outgoing faces. A zero projection carries no flow.
                 incoming_faces = np.where(face_dots[cell] < 0)[0]
                 outgoing_faces = np.where(face_dots[cell] > 0)[0]
-                # Add the upstream-neighbor check here, before reading psi.
+                # Wait for unsolved upstream cells. A boundary face (-1)
+                # already has prescribed inflow.
                 ready = True
                 for face in incoming_faces:
                     neighbor = cell_neighbors[cell, face]
@@ -117,9 +116,9 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
                 if not ready:
                     continue
 
-                # TODO 3: For each incoming face, choose the boundary value
-                # or the upstream cell value. Add flux times face length
-                # times the magnitude of the dot product to inflow_sum.
+                # Sum the inflow from boundary faces and upstream cells.
+                # The face length and projection magnitude convert angular
+                # flux into the incoming contribution to the cell balance.
                 inflow_sum = 0.0
                 for face in incoming_faces:
                     neighbor = cell_neighbors[cell, face]
@@ -128,15 +127,14 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
                     else:
                         face_flux = psi[neighbor, m]  # Look up the solved upstream cell value.
                     inflow_sum += face_flux * face_lengths[cell, face] * np.abs(face_dots[cell, face])
-                    # Add this face's contribution to inflow_sum here.
 
-                # TODO 4: Divide source times cell area plus inflow_sum by
-                # collision plus outflow. Collision is sigma_t times area.
-                # Outflow is the sum of length times dot product on outgoing
-                # faces, since every outgoing face uses the cell's flux.
+                # Step differencing uses the cell flux on every outgoing face,
+                # so their streaming coefficients add in the denominator.
                 outflow_coefficient = 0.0
                 for face in outgoing_faces:
                     outflow_coefficient += face_lengths[cell, face] * face_dots[cell, face]
+                # The cell flux balances source and inflow against
+                # collisions and outflow.
                 area = cell_areas[cell]
                 cell_flux = (angular_source[cell, m] * area + inflow_sum) / (sigma_t[cell] * area + outflow_coefficient)
                 psi[cell, m] = cell_flux

@@ -9,22 +9,20 @@ def main():
     cell_areas = np.array([1.0, 1.0])
     face_lengths = np.ones((2, 4))
 
-    # TODO 1: Replace None with the outward normals, one (x, y) pair per
-    # face. Both squares have the same four normals. Shape: (2, 4, 2).
+    # The squares have the same four outward normals, one (x, y) pair per face.
     square_normals = [[-1, 0], [1, 0], [0, -1], [0, 1]]
     normals = np.array([square_normals, square_normals])
 
-    # TODO 2: Replace None with the integer neighbor indices. Shape: (2, 4).
-    # Use -1 on exterior faces. Cell 0's right face and cell 1's left
-    # face share an edge and should point to each other's cell index.
+    # Each row gives the neighbor across each face. The shared faces point
+    # to each other's cell index. Exterior faces are marked -1.
     cell_neighbors = [[-1, 1, -1, -1], [0, -1, -1, -1]]
 
     if normals is None or cell_neighbors is None:
         print("Fill in TODOs 1 and 2 to run the face geometry checkpoint.")
         return
 
-    # TODO 3: You can use these inputs as written for the first beam case.
-    # One direction along +x, absorption in both cells, and zero volume source.
+    # The beam travels along +x. Both cells absorb particles and have zero
+    # source inside the cell.
     directions = np.array([[1.0, 0.0]])
     sigma_t = np.ones(2)
     angular_source = np.zeros((2, 1))
@@ -37,8 +35,8 @@ def main():
     print("Neighbor indices in the same face order:")
     print(cell_neighbors)
 
-    # TODO 4: Set unit incoming angular flux on cell 0's left face for
-    # direction 0. The array is indexed by (cell, face, direction).
+    # The beam enters cell 0 through its left face. Boundary inflow is
+    # stored by cell, face, and direction.
     boundary_inflow = np.zeros((2, 4, 1))
     boundary_inflow[0, 0, 0] = 1.0
 
