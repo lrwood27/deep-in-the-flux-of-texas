@@ -1,4 +1,4 @@
-"""Step-difference transport sweep on a uniform Cartesian grid."""
+"""Step-difference transport sweeps."""
 
 import numpy as np
 
@@ -66,4 +66,84 @@ def sweep_cartesian(x_edges, y_edges, directions, sigma_t, angular_source,
                 psi[j, i, m] = (angular_source + ax * x_in + ay * y_in) / denominator
 
     # Every direction is complete before the function returns.
+    return psi
+
+
+def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
+                directions, sigma_t, angular_source, boundary_inflow):
+    """Return angular flux indexed as psi[cell, direction].
+
+    For N cells and M directions, use these input shapes:
+        cell_areas (N,), face_lengths (N, 4), normals (N, 4, 2)
+        cell_neighbors (N, 4), where -1 marks an exterior face
+        directions (M, 2), sigma_t (N,), angular_source (N, M)
+        boundary_inflow (N, 4, M), containing actual incoming angular flux
+
+    Keep the same cell order and the same local face order across all arrays.
+    """
+    normals = np.asarray(normals)
+    cell_neighbors = np.asarray(cell_neighbors)
+    n_cells = len(cell_areas)
+    psi = np.zeros((n_cells, len(directions)))
+
+    for m, direction in enumerate(directions):
+        # TODO 1: Use the same dot product as in two_cell_quad.py.
+        # The result should have one number per cell and face.
+        face_dots = normals @ direction
+
+        # Visit any cell whose upstream cells have already been solved.
+        # A new direction needs its own solved flags.
+        solved = np.zeros(n_cells, dtype=bool)
+        while not np.all(solved):
+            made_progress = False
+            for cell in range(n_cells):
+                if solved[cell]:
+                    continue
+
+                # TODO 2: Find this cell's incoming and outgoing face indices
+                # using the signs of face_dots[cell]. Zero means no crossing.
+                # Then skip the cell if an incoming interior neighbor is
+                # still unsolved. A boundary face (-1) has no dependency.
+                incoming_faces = np.where(face_dots[cell] < 0)[0]
+                outgoing_faces = np.where(face_dots[cell] > 0)[0]
+                # Add the upstream-neighbor check here, before reading psi.
+                ready = True
+                for face in incoming_faces:
+                    neighbor = cell_neighbors[cell, face]
+                    if neighbor != -1 and not solved[neighbor]:
+                        ready = False
+                        break
+
+                if not ready:
+                    continue
+
+                # TODO 3: For each incoming face, choose the boundary value
+                # or the upstream cell value. Add flux times face length
+                # times the magnitude of the dot product to inflow_sum.
+                inflow_sum = 0.0
+                for face in incoming_faces:
+                    neighbor = cell_neighbors[cell, face]
+                    if neighbor == -1:
+                        face_flux = boundary_inflow[cell, face, m]  # Look up the prescribed boundary value.
+                    else:
+                        face_flux = psi[neighbor, m]  # Look up the solved upstream cell value.
+                    inflow_sum += face_flux * face_lengths[cell, face] * np.abs(face_dots[cell, face])
+                    # Add this face's contribution to inflow_sum here.
+
+                # TODO 4: Divide source times cell area plus inflow_sum by
+                # collision plus outflow. Collision is sigma_t times area.
+                # Outflow is the sum of length times dot product on outgoing
+                # faces, since every outgoing face uses the cell's flux.
+                outflow_coefficient = 0.0
+                for face in outgoing_faces:
+                    outflow_coefficient += face_lengths[cell, face] * face_dots[cell, face]
+                area = cell_areas[cell]
+                cell_flux = (angular_source[cell, m] * area + inflow_sum) / (sigma_t[cell] * area + outflow_coefficient)
+                psi[cell, m] = cell_flux
+                solved[cell] = True
+                made_progress = True
+
+            if not made_progress:
+                raise ValueError(f"Sweep stalled for direction {m}. Check face dependencies.")
+
     return psi
