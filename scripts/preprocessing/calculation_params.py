@@ -4,7 +4,9 @@
    #^Face lengths are scaled to down to centimeters by treating every 100,000 m as 1 cm
 #It then records which cells own a face, allowing us to know each cell's neighboring cells
 #If a cell does not have 4 neighbors, "-1" will appear as a neighbor, allowing us to identify it as a boundary cell
+#Assigns the boundary conditions for all of the boundary faces, 0 for vacuum, 1 for incoming current (panhandle top), default -1 if its an interior face
 #All relevant parameters are then returned in a .npz file
+
 
 import numpy as np
 from pathlib import Path
@@ -14,7 +16,9 @@ from collections import defaultdict #this speeds up my dictionary creation for i
 #directories
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
-MESH_PARAMS_FILE = PROCESSED_DIR / "mesh_params.npz"
+
+level = 0 #once again, manual input based on which refinement level you have for your current mesh
+MESH_PARAMS_FILE = PROCESSED_DIR / f"mesh_params_ref{level}.npz"
 
 #loading the parameters from Quads_Meshing.py
 with np.load(MESH_PARAMS_FILE, allow_pickle=False) as dat:
@@ -25,6 +29,7 @@ with np.load(MESH_PARAMS_FILE, allow_pickle=False) as dat:
     cell_mat = dat['cell_mat']
     cell_source = dat['cell_source']
     cell_region = dat['cell_region']
+    panhandle_edges = dat['panhandle_edges']
     #these next ones aren't used but I just had them around
     void_bool = dat['void_bool']
     tx_region = dat['tx_region'].item()
@@ -115,7 +120,26 @@ for i, cell in enumerate(cell_neighbors):
 
 boundary_cells = np.asarray(boundary_cells, dtype=int)
 
+#getting the boundary conditions for all cells, 0 = vacuum, 1 = incoming current (panhandle top), -1 = interior face, no BC
+face_bc = np.full((n_cells, 4), -1, dtype=int)
+
+#default all boundary faces as the vacuum BC ID, 0. remember all -1 entries in cell neighbors indicate a boundary face
+#this tells you both the boundary condition and which faces are on the boundary
+face_bc[cell_neighbors==-1]=0
+
+
+#going through the panhandle edges and finding the face keys in face owners which match up
+for edge in panhandle_edges:
+    face_key = tuple(sorted(edge)) #same process as earlier, face keys hold the node label pairs, now we are finding them for the panhandle edges
+    owner = face_owners.get(face_key) #returns [(cell ID, local face ID)]
+    cell_ID = owner[0][0] #get cell ID, first index of face_bc
+    face_ID = owner[0][1] #get face ID, whatever face index of the remaining 4 of face_bc
+    face_bc[cell_ID, face_ID] = 1 #rewrite it as the incoming current BC
+
+
 #Saving a .npz file with all the parameters necessary for calculations
-np.savez(PROCESSED_DIR / "calculation_params.npz", cell_mat=cell_mat, cell_source=cell_source,
+np.savez(PROCESSED_DIR / f"calculation_params_ref{level}.npz", cell_mat=cell_mat, cell_source=cell_source,
          quads=quads, normals=normals, face_lengths=face_lengths, cell_neighbors=cell_neighbors,
-         boundary_cells=boundary_cells, cell_areas=cell_areas)
+         boundary_cells=boundary_cells, cell_areas=cell_areas, face_bc=face_bc)
+
+
