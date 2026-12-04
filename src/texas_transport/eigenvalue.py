@@ -1,7 +1,7 @@
 # eigenvalue.py
-# Outline of helpers the transport solver calls to find one global k_eff.
+# Helpers and a scaled power-iteration outline for finding one global k_eff.
 # k_eff is the effective neutron multiplication factor for the whole system.
-# The transport solver handles the sweeps and iteration loop
+# The caller supplies the transport sweep and its geometry.
 # The eigenvalue calculation excludes external volume sources (and the possible incident beam).
 #
 # scalar_flux: average scalar neutron flux in each cell.
@@ -144,3 +144,84 @@ def check_eigenvalue_convergence(old_keff , new_keff , old_source , new_source ,
         return False
     else:
         return True
+
+
+def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas , initial_flux = None , initial_keff = 1.0 , * , k_tolerance = 1e-6 , source_tolerance = 1e-6 , scattering_tolerance = 1e-8 , max_iterations = 500 , max_scattering_iterations = 500):
+                                                                               # ^^ Initial guess                           ^ This means everything afterwards MUST be overwritten with a specific keyword specification instead of positional overwrite. 
+    weights = np.asarray(weights , dtype = float)
+    sigma_s = np.asarray(sigma_s , dtype = float)
+    nu_sigma_f = np.asarray(nu_sigma_f , dtype = float)
+    cell_areas = np.asarray(cell_areas , dtype = float)
+
+    ### Checks ###
+    if not callable(sweep):
+        raise ValueError('Sweep must be a function.')
+
+    if weights.ndim != 1 or weights.size == 0:
+        raise ValueError('Weights must be a nonempty one dimensional array.')
+
+    if not np.all(np.isfinite(weights)) or np.any(weights <= 0):
+        raise ValueError('Weights must be finite and greater than zero.')
+
+    if cell_areas.ndim != 1 or cell_areas.size == 0:
+        raise ValueError('Cell areas must be a nonempty one dimensional array.')
+
+    if not np.all(np.isfinite(cell_areas)) or np.any(cell_areas <= 0):
+        raise ValueError('Cell areas must be finite and greater than zero.')
+
+    for values in (sigma_s , nu_sigma_f):
+        if values.shape != cell_areas.shape:
+            raise ValueError('Cross section arrays must match the shape of cell_areas.')
+        if not np.all(np.isfinite(values)) or np.any(values < 0):
+            raise ValueError('Cross sections must be finite and nonnegative.')
+
+    if not np.any(nu_sigma_f > 0):
+        raise ValueError('At least one cell must have a positive fission coefficient.')
+
+    if initial_flux is not None:
+        initial_flux = np.asarray(initial_flux , dtype = float)
+        if initial_flux.shape != cell_areas.shape:
+            raise ValueError('Initial flux must match the shape of cell_areas.')
+        if not np.all(np.isfinite(initial_flux)) or np.any(initial_flux < 0):
+            raise ValueError('Initial flux must be finite and nonnegative.')
+        if not np.any((initial_flux > 0) & (nu_sigma_f > 0)):
+            raise ValueError('Initial flux must be positive in at least one fissioning cell.')
+
+    for value in (initial_keff , k_tolerance , source_tolerance , scattering_tolerance):
+        if np.ndim(value) != 0 or np.asarray(value).dtype.kind not in ('i' , 'u' , 'f'):
+            raise ValueError('Initial k_eff and tolerances must be real numeric scalars.')
+        if not np.isfinite(value) or value < 0:
+            raise ValueError('Initial k_eff and tolerances must be finite and nonnegative.')
+
+    if initial_keff == 0:
+        raise ValueError('Initial k_eff must be greater than zero.')
+
+    for limit in (max_iterations , max_scattering_iterations):
+        if np.ndim(limit) != 0 or np.asarray(limit).dtype.kind not in ('i' , 'u') or limit < 1:
+            raise ValueError('Iteration limits must be positive integers.')
+
+    ### Initial flux and fission source ###
+    if initial_flux is None:
+        scalar_flux = np.ones_like(cell_areas) # provides an initial flux guess for every cell (specifically 1 n/cm2-s)
+    else:
+        scalar_flux = initial_flux.copy() # In case user has a guess they want to supply for each cell in the mesh
+
+    old_keff = float(initial_keff) # first sweep keff definition -- will update throughout function
+    old_source , old_total = compute_fission_source(scalar_flux , nu_sigma_f , cell_areas) ## same as above but with fission source per cell and total
+
+    ### Outer Power Iteration ###
+    weight_sum = np.sum(weights)
+
+    for _ in range(max_iterations):
+        fission_term = old_source / old_keff
+
+    ### Inner Power Iteration
+        for _ in range(max_scattering_iterations):
+            scattering_source = sigma_s * scalar_flux # this is not angle dependent
+            source_per_angle = (fission_term + scattering_source) / weight_sum
+            angular_source = np.empty((cell_areas.size , weights.size))
+
+            for direction in range(weights.size):
+                angular_source[: , direction] = source_per_angle
+
+    pass # this function will return one float value: new_keff
