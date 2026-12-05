@@ -145,3 +145,69 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
                 raise ValueError(f"Sweep stalled for direction {m}. Check face dependencies.")
 
     return psi
+
+
+def make_vacuum_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
+                           directions , sigma_t):
+    # Store the case inputs so each iteration supplies only angular_source.
+    cell_areas = np.asarray(cell_areas , dtype = float)
+    face_lengths = np.asarray(face_lengths , dtype = float)
+    normals = np.asarray(normals , dtype = float)
+    cell_neighbors = np.asarray(cell_neighbors)
+    directions = np.asarray(directions , dtype = float)
+    sigma_t = np.asarray(sigma_t , dtype = float)
+
+    ### Checks ###
+    if cell_areas.ndim != 1 or cell_areas.size == 0:
+        raise ValueError('Cell areas must contain one value per cell.')
+
+    n_cells = cell_areas.size
+    if face_lengths.shape != (n_cells , 4) or normals.shape != (n_cells , 4 , 2):
+        raise ValueError('Each cell needs four face lengths and four two-component normals.')
+
+    if not np.all(np.isfinite(cell_areas)) or np.any(cell_areas <= 0):
+        raise ValueError('Cell areas must be finite and positive.')
+
+    if not np.all(np.isfinite(face_lengths)) or np.any(face_lengths <= 0):
+        raise ValueError('Face lengths must be finite and positive.')
+
+    if not np.all(np.isfinite(normals)):
+        raise ValueError('Face normals must be finite.')
+
+    if cell_neighbors.shape != (n_cells , 4) or cell_neighbors.dtype.kind not in ('i' , 'u'):
+        raise ValueError('Each cell needs four integer neighbor indices.')
+
+    if np.any(cell_neighbors < -1) or np.any(cell_neighbors >= n_cells):
+        raise ValueError('Use a valid cell index for a neighbor or -1 for an exterior face.')
+
+    if directions.ndim != 2 or directions.shape[1] != 2 or directions.shape[0] == 0:
+        raise ValueError('Provide at least one pair of direction cosines.')
+
+    if not np.all(np.isfinite(directions)):
+        raise ValueError('Direction cosines must be finite.')
+
+    if sigma_t.shape != cell_areas.shape or not np.all(np.isfinite(sigma_t)) or np.any(sigma_t < 0):
+        raise ValueError('Provide one finite, nonnegative total cross section per cell.')
+
+    ### Vacuum boundary and sweep callback ###
+    n_directions = directions.shape[0]
+    boundary_inflow = np.zeros((n_cells , 4 , n_directions)) # Vacuum gives zero inflow on every exterior face.
+    source_shape = (n_cells , n_directions)
+
+    # The returned function reuses the arrays above and accepts a new source.
+    def sweep(angular_source):
+        angular_source = np.asarray(angular_source , dtype = float)
+
+        ### Checks ###
+        if angular_source.shape != source_shape:
+            raise ValueError(f'angular_source must have shape {source_shape}.')
+
+        if not np.all(np.isfinite(angular_source)):
+            raise ValueError('The angular source must be finite.')
+
+        return sweep_quads(
+            cell_areas , face_lengths , normals , cell_neighbors ,
+            directions , sigma_t , angular_source , boundary_inflow ,
+        )
+
+    return sweep
