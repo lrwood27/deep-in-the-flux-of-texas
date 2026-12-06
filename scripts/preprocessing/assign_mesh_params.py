@@ -17,9 +17,10 @@ import rasterio #used to read elevation files, pop density file, transform coord
 import matplotlib.pyplot as plt
 from rasterio.plot import plotting_extent
 from rasterio.warp import transform
-from matplotlib.collections import PolyCollection
+from matplotlib.collections import PolyCollection, LineCollection
 from matplotlib.colors import PowerNorm, ListedColormap, BoundaryNorm
 from matplotlib.patches import Patch
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -300,9 +301,8 @@ def mesh_map():
     ax.autoscale_view()
     ax.set_aspect("equal")
 
-    ax.set_xlabel("Easting (meters, EPSG:5070)")
-    ax.set_ylabel("Northing (meters, EPSG:5070)")
-    ax.set_title("Texas and surrounding void: quadrilateral mesh")
+    ax.set_xlabel("Easting (meters, EPSG:5070)", fontsize=14)
+    ax.set_ylabel("Northing (meters, EPSG:5070)", fontsize=14)
 
     ax.legend(
         handles=[
@@ -317,10 +317,12 @@ def mesh_map():
                 label="Void"
             )
         ],
-        loc="best"
+        loc="best", fontsize = 14
     )
+    ax.tick_params(axis="both", labelsize=14)
 
     fig.tight_layout()
+    plt.savefig('mesh_map.png', bbox_inches='tight', dpi=300)
     plt.show()
 
 
@@ -410,7 +412,7 @@ def mat_map():
         material_cmap.N
     )
     
-    fig, ax = plt.subplots(figsize=(10, 10))
+    fig, ax = plt.subplots(figsize=(10, 10), layout='constrained')
     
     image = PolyCollection(
         polygons,
@@ -420,22 +422,25 @@ def mat_map():
         norm=material_norm
     )
     
-    colorbar = fig.colorbar(image, ax=ax, ticks=[0, 1, 2, 3, 4, 5])
+    colorbar = fig.colorbar(image, ax=ax, ticks=range(6), shrink=0.65, aspect=25, pad=0.03)
     colorbar.ax.set_yticklabels([
         "0: Water",
         "1: Graphite",
         "2: Boron",
         "3: LEU (5%)",
-        "4: Weapons-Grade Plutonium",
+        "4: Weapons-Grade\nPlutonium",
         "5: Void"
-    ])
+    ], multialignment='center')
+
+    colorbar.ax.tick_params(labelsize=14)
     
     ax.add_collection(image)
     ax.autoscale_view()
     ax.set_aspect("equal")
-    ax.set_xlabel("Easting (meters, EPSG:5070)")
-    ax.set_ylabel("Northing (meters, EPSG:5070)")
-    ax.set_title("Prescribed material regions")
+    ax.set_xlabel("Easting (meters, EPSG:5070)", fontsize=14)
+    ax.set_ylabel("Northing (meters, EPSG:5070)", fontsize=14)
+    ax.tick_params(axis='both', labelsize=14)
+    plt.savefig('mat_map.png', bbox_inches='tight', dpi=300)
     
     plt.show()
 
@@ -454,7 +459,7 @@ def source_map():
         source_cmap.N
     )
     
-    fig, ax = plt.subplots(figsize=(10, 10))
+    fig, ax = plt.subplots(figsize=(10, 10), layout='constrained')
     
     image = PolyCollection(
         polygons,
@@ -464,28 +469,29 @@ def source_map():
         norm=source_norm
     )
     
-    colorbar = fig.colorbar(image, ax=ax, ticks=[0, 1, 2])
+    colorbar = fig.colorbar(image, ax=ax, ticks=range(3), shrink=0.45, aspect=25, pad=0.03)
     colorbar.ax.set_yticklabels([
         "0: No source",
         "1: Weak source",
         "2: Strong source"
     ])
-    
-    ax.add_collection(image)
-    # Texas outline
-    tx_x, tx_y = simple_tx.exterior.xy
 
-    ax.plot(
-    tx_x,
-    tx_y,
-    color="darkgray",
-    linewidth=0.5,
-    zorder=10, ls='--'
-    )
+    ax.add_collection(image)
+    tx_quads = quads[cell_region == tx_region]
+    edges = np.column_stack((tx_quads.ravel(),np.roll(tx_quads, -1, axis=1).ravel(),))
+    edges = np.sort(edges, axis=1)
+    unique_edges, counts = np.unique(edges, axis=0, return_counts=True)
+
+    ax.add_collection(LineCollection(
+        nodes[unique_edges[counts == 1]],
+        colors="dimgray",
+        linewidths=0.5,
+        linestyles="--",
+        zorder=10,
+    ))
     ax.autoscale_view()
     ax.set_aspect("equal")
-    ax.set_xlabel("Easting (meters, EPSG:5070)")
-    ax.set_ylabel("Northing (meters, EPSG:5070)")
-    ax.set_title("Prescribed source regions")
-    
+    ax.set_xlabel("Easting (meters, EPSG:5070)", fontsize=14)
+    ax.set_ylabel("Northing (meters, EPSG:5070)", fontsize=14)
+    plt.savefig('source_map.png', bbox_inches='tight', dpi=300)
     plt.show()
