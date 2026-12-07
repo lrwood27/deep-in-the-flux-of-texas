@@ -4,9 +4,9 @@
 
 **NUEN 430 — Fall 2026 Final Project**<br>
 **Team:** Joseangel Lima-Tapia, Madalyn Oliver, and Luke Wood<br>
-**Status:** Transport sweeps and fixed-source iteration verified. The full Texas eigenvalue and fixed-source runs are pending.
+**Status:** The source-free eigensolve, fixed-source study, and Texas mesh and angular sensitivity runs are complete.
 
-This project uses a simplified Texas map as a test problem for steady-state, single-group neutron transport. Elevation selects hypothetical materials, population density selects the locations of external sources, and **all cross sections are evaluated at 2 MeV**. The mesh includes the surrounding void inside the convex hull. The steady Texas cases use vacuum inflow at the hull, so particles can cross the void and reenter Texas before reaching the exterior boundary.
+This project uses a simplified Texas map as a test problem for steady-state, single-group neutron transport. Elevation selects hypothetical materials, population density selects the locations of external sources, and **all cross sections are evaluated at 2 MeV**. The mesh includes surrounding void inside the convex hull. The eigenvalue calculation uses vacuum inflow on the hull. The fixed-source study prescribes inflow on the top edge of the panhandle and uses vacuum on the remaining exterior faces.
 
 ## Project status
 
@@ -17,7 +17,7 @@ This project uses a simplified Texas map as a test problem for steady-state, sin
 | Fixed-source iteration | Isotropic scattering and fission-production sources, convergence tracking, and a Texas baseline/comparison runner are implemented and tested on synthetic cases. |
 | Eigenvalue solver | Fission-source, eigenvalue-update, and convergence helpers are implemented. The handoff test checks one update. |
 | Verification | The constant-solution, two-cell, skewed-cell, and solver handoff checks passed. The Cartesian attenuation plot gives an observed spatial order of **0.993**. |
-| Production Texas results | A converged subcritical eigenvalue, the baseline and comparison flux maps, and their iteration histories are pending. |
+| Production Texas results | Subcritical eigenvalue, baseline and comparison flux maps, and iteration histories for the level-2 mesh with 24 ordinates. |
 
 The current project scope is steady state. Transient beam transport, reflective boundaries, and DG-P1 are deferred.
 
@@ -66,7 +66,7 @@ See [verification/README.md](verification/README.md) for all cases, expected res
 
 2. **Finalize the case inputs.** Use [configs/README.md](configs/README.md) to record the 2 MeV cross sections, model length units, quadrature, and weak, strong, and comparison source strengths. The comparison holds the weak source and the mesh fixed and changes the strong source strength.
 
-3. **Complete and run the eigenvalue solver.** Disable the prescribed external source and use the same mesh, materials, quadrature, and vacuum boundary as the fixed-source case. Record the eigenvalue and fission-source convergence and establish $k_{\mathrm{eff}}<1$ before running the fixed-source study.
+3. **Run the source-free eigenvalue solver.** Use the same mesh, materials, and quadrature as the fixed-source case and set vacuum inflow on the whole hull. Record the eigenvalue and fission-source convergence and establish $k_{\mathrm{eff}}<1$ before running the fixed-source study.
 
 4. **Run and analyze the fixed-source comparison.** Replace `CONVERGED_KEFF` with the converged value from step 3. Check convergence and include the baseline and comparison flux maps and source strengths in the report.
 
@@ -74,7 +74,7 @@ See [verification/README.md](verification/README.md) for all cases, expected res
    .\.venv\Scripts\python.exe -m scripts.run_texas_fixed_source configs/texas.json --keff CONVERGED_KEFF
    ```
 
-   The runner saves `flux.npz` and `texas_flux_comparison.png` in `results/texas_fixed_source/`.
+   Add `--panhandle-inflow VALUE` to prescribe angular flux per inward ordinate on the tagged panhandle faces. Use `--geometry` and `--mesh` for a different mesh level. The runner saves `flux.npz`, `texas_scalar_flux.png`, and `texas_flux_comparison.png` in `results/texas_fixed_source/` by default. Both figures use Viridis with a fixed square-root color scale.
 
 To view the preprocessing maps, launch `scripts/preprocessing/assign_mesh_params.py` with `python -i` and call `mesh_map()`, `elev_map()`, `pop_map()`, `mat_map()`, or `source_map()`. The mesh, material, and source functions also save PNGs in the working directory.
 
