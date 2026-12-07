@@ -1,5 +1,5 @@
 # eigenvalue.py
-# Helpers and a scaled power-iteration outline for finding one global k_eff.
+# Helpers and a scaled power-iteration for finding one global k_eff.
 # k_eff is the effective neutron multiplication factor for the whole system.
 # The caller supplies the transport sweep and its geometry.
 # The eigenvalue calculation excludes external volume sources (and the possible incident beam).
@@ -147,7 +147,7 @@ def check_eigenvalue_convergence(old_keff , new_keff , old_source , new_source ,
 
 
 def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas , initial_flux = None , initial_keff = 1.0 , * , k_tolerance = 1e-6 , source_tolerance = 1e-6 , scattering_tolerance = 1e-8 , max_iterations = 500 , max_scattering_iterations = 500):
-                                                                               # ^^ Initial guess                           ^ This means everything afterwards MUST be overwritten with a specific keyword specification instead of positional overwrite. 
+                                                                               # ^^ Initial guess                           ^ Optional definitions that the user can omit to define. If being supplied, needs to be done by name.
     weights = np.asarray(weights , dtype = float)
     sigma_s = np.asarray(sigma_s , dtype = float)
     nu_sigma_f = np.asarray(nu_sigma_f , dtype = float)
@@ -215,13 +215,42 @@ def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas ,
     for _ in range(max_iterations):
         fission_term = old_source / old_keff
 
-    ### Inner Power Iteration
+    ### Inner Scattering Iteration
         for _ in range(max_scattering_iterations):
-            scattering_source = sigma_s * scalar_flux # this is not angle dependent
+            scattering_source = sigma_s * scalar_flux # this is not angle dependent... yet. Scattering source per cell before splitting into directions.
             source_per_angle = (fission_term + scattering_source) / weight_sum
-            angular_source = np.empty((cell_areas.size , weights.size))
+            angular_source = np.empty((cell_areas.size , weights.size)) # rows are cells; columns are sweep directions
 
+            # Copy the "per cell" source values into each direction column
             for direction in range(weights.size):
                 angular_source[: , direction] = source_per_angle
 
-    pass # this function will return one float value: new_keff
+            # Sweep all directions after every source column has been filled.
+            angular_flux = sweep(angular_source)
+            new_scalar_flux = angular_flux @ weights
+
+            # Compare for convergence
+            flux_change = np.max(np.abs(new_scalar_flux - scalar_flux)) / np.max(np.abs(new_scalar_flux))
+            scalar_flux = new_scalar_flux
+
+            if flux_change <= scattering_tolerance:
+                break
+
+        else:
+            raise RuntimeError(f"Scattering source value did not converge in {max_scattering_iterations} iterations.")
+
+        # Defining new sources to find new keff as well as checking if it converged
+        new_source , new_total = compute_fission_source(scalar_flux , nu_sigma_f , cell_areas)
+        new_keff , normalization_factor = update_keff(old_keff , old_total , new_total)
+        converged = check_eigenvalue_convergence(old_keff , new_keff , old_source , new_source , cell_areas , k_tolerance , source_tolerance)
+
+        if converged:
+            return float(new_keff)
+
+        scalar_flux = scalar_flux * normalization_factor
+        old_source = new_source * normalization_factor
+        old_total = new_total * normalization_factor
+        old_keff = new_keff
+        
+    else:
+        raise RuntimeError(f'New k_eff value did not converge in {max_iterations} iterations')
