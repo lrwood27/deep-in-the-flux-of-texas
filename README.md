@@ -15,7 +15,7 @@ This project uses a simplified Texas map as a test problem for steady-state, sin
 | Texas preprocessing | Hull and void meshing, centroid sampling, material and source assignment, and cell-face geometry export are implemented. Elevation coverage and the final production exports still need to be verified. |
 | Transport sweep | Cartesian and quadrilateral step differencing are implemented. The quad initializer supports vacuum and prescribed inflow. |
 | Fixed-source iteration | Isotropic scattering and fission-production sources, convergence tracking, and a Texas baseline/comparison runner are implemented and tested on synthetic cases. |
-| Eigenvalue solver | Fission-source, eigenvalue-update, and convergence helpers are implemented. The handoff test checks one update. The full power iteration is unfinished. |
+| Eigenvalue solver | Fission-source, eigenvalue-update, and convergence helpers are implemented. The handoff test checks one update. |
 | Verification | The constant-solution, two-cell, skewed-cell, and solver handoff checks passed. The Cartesian attenuation plot gives an observed spatial order of **0.993**. |
 | Production Texas results | A converged subcritical eigenvalue, the baseline and comparison flux maps, and their iteration histories are pending. |
 
