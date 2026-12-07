@@ -18,7 +18,7 @@ import numpy as np
 from matplotlib.collections import PolyCollection
 
 from src.texas_transport.fixed_source import solve_fixed_source
-from src.texas_transport.sweep import make_vacuum_quad_sweep
+from src.texas_transport.sweep import initialize_quad_sweep
 
 #################
 ### Functions ###
@@ -115,7 +115,7 @@ def main():
     if directions.ndim != 2 or directions.shape[1] != 2 or weights.shape != (len(directions) ,):
         parser.error('Provide one pair of direction cosines and one weight per ordinate.')
 
-    sweep = make_vacuum_quad_sweep(areas , lengths , normals , neighbors , directions , sigma_t)
+    sweep = initialize_quad_sweep(areas , lengths , normals , neighbors , directions , sigma_t)
 
     ### Source checks and lookup ###
     if source_ids.shape != areas.shape or source_ids.dtype.kind not in ('i' , 'u'):

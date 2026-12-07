@@ -147,8 +147,20 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
     return psi
 
 
-def make_vacuum_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
-                           directions , sigma_t):
+def initialize_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
+                          directions , sigma_t , boundary_inflow = None):
+    """Return a quadrilateral sweep with geometry and boundary data supplied.
+
+    For N cells and M directions, cell_areas and sigma_t have shape (N,).
+    face_lengths and cell_neighbors have shape (N, 4), and normals has shape
+    (N, 4, 2). Use outward unit normals and mark exterior neighbors with -1.
+    directions has shape (M, 2) and contains the in-plane direction cosines.
+
+    boundary_inflow has shape (N, 4, M) and supplies angular flux on incoming
+    exterior faces. The default, None, sets all exterior inflow to zero (vacuum).
+    The returned sweep(angular_source) takes a source of shape (N, M) and
+    returns the angular flux psi with the same shape.
+    """
     # Store the case inputs so each iteration supplies only angular_source.
     cell_areas = np.asarray(cell_areas , dtype = float)
     face_lengths = np.asarray(face_lengths , dtype = float)
@@ -189,9 +201,19 @@ def make_vacuum_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors 
     if sigma_t.shape != cell_areas.shape or not np.all(np.isfinite(sigma_t)) or np.any(sigma_t < 0):
         raise ValueError('Provide one finite, nonnegative total cross section per cell.')
 
-    ### Vacuum boundary and sweep callback ###
+    ### Boundary inflow ###
     n_directions = directions.shape[0]
-    boundary_inflow = np.zeros((n_cells , 4 , n_directions)) # Vacuum gives zero inflow on every exterior face.
+    boundary_shape = (n_cells , 4 , n_directions)
+    if boundary_inflow is None:
+        boundary_inflow = np.zeros(boundary_shape)
+    else:
+        boundary_inflow = np.asarray(boundary_inflow , dtype = float)
+        if boundary_inflow.shape != boundary_shape:
+            raise ValueError(f'boundary_inflow must have shape {boundary_shape} (cells, faces, directions).')
+        if not np.all(np.isfinite(boundary_inflow)):
+            raise ValueError('boundary_inflow must contain finite angular flux values.')
+
+    ### Sweep callback ###
     source_shape = (n_cells , n_directions)
 
     # The returned function reuses the arrays above and accepts a new source.

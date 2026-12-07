@@ -39,7 +39,8 @@ ID 0 fixed at zero.
 
 Use the two production exports from the same mesh level in
 `data/processed/`. The runner checks that their quads and region IDs match in
-cell order. It uses vacuum inflow on every exterior face.
+cell order. The runner calls `initialize_quad_sweep` with its default vacuum
+inflow on every exterior face.
 
 From the repository root, replace `CONVERGED_KEFF` with the converged
 eigenvalue from the same mesh, materials, and quadrature.
@@ -49,5 +50,5 @@ python -m scripts.run_texas_fixed_source configs/texas.json --keff CONVERGED_KEF
 ```
 
 The command writes the scalar flux maps and iteration histories to
-`results/texas_fixed_source/`. Run the synthetic interface check with
+`results/texas_fixed_source/`. Run the synthetic boundary and solver handoff checks with
 `python -m verification.sweep_handoff`.

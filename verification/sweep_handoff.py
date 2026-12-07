@@ -1,5 +1,5 @@
 # sweep_handoff.py
-# Check one eigenvalue source update and the fixed-source iteration by hand.
+# Check boundary inflow, one eigenvalue source update, and fixed-source iteration.
 
 #################
 #### Modules ####
@@ -9,7 +9,7 @@ import numpy as np
 
 from src.texas_transport.eigenvalue import compute_fission_source , update_keff
 from src.texas_transport.fixed_source import solve_fixed_source
-from src.texas_transport.sweep import make_vacuum_quad_sweep
+from src.texas_transport.sweep import initialize_quad_sweep
 
 #################
 ### Functions ###
@@ -27,8 +27,36 @@ def main():
     directions = np.array([[1 , 0] , [-1 , 0]])
     weights = np.full(2 , 2 * np.pi)
     sigma_t = np.ones(2)
-    sweep = make_vacuum_quad_sweep(areas , lengths , normals , neighbors ,
+    sweep = initialize_quad_sweep(areas , lengths , normals , neighbors ,
                                   directions , sigma_t)
+
+    ### Boundary inflow checks ###
+    inflow = np.zeros((2 , 4 , 2))
+    zero_inflow_sweep = initialize_quad_sweep(areas , lengths , normals , neighbors ,
+                                              directions , sigma_t , boundary_inflow = inflow)
+    unit_source = np.ones((2 , 2))
+    vacuum_flux = sweep(unit_source)
+    np.testing.assert_allclose(vacuum_flux , [[0.5 , 0.75] , [0.75 , 0.5]])
+    np.testing.assert_array_equal(zero_inflow_sweep(unit_source) , vacuum_flux)
+
+    # A beam of magnitude 2 enters the left face in the +x direction.
+    inflow = np.zeros((2 , 4 , 2))
+    inflow[0 , 0 , 0] = 2.0
+    beam_sweep = initialize_quad_sweep(areas , lengths , normals , neighbors ,
+                                       directions , sigma_t , boundary_inflow = inflow)
+    np.testing.assert_allclose(beam_sweep(np.zeros((2 , 2))) , [[1.0 , 0.0] , [0.5 , 0.0]])
+    np.testing.assert_allclose(beam_sweep(unit_source) , [[1.5 , 0.75] , [1.25 , 0.5]])
+
+    with np.testing.assert_raises_regex(ValueError , 'boundary_inflow must have shape'):
+        initialize_quad_sweep(areas , lengths , normals , neighbors ,
+                              directions , sigma_t , boundary_inflow = np.zeros((2 , 4)))
+
+    with np.testing.assert_raises_regex(ValueError , 'finite angular flux'):
+        initialize_quad_sweep(areas , lengths , normals , neighbors ,
+                              directions , sigma_t , boundary_inflow = np.full((2 , 4 , 2) , np.nan))
+
+    print('PASS: default vacuum, explicit zero inflow, and prescribed inflow.')
+    print('PASS: repeated sweeps accept different sources and malformed inflow is rejected.')
 
     ### One eigenvalue update ###
     # Use Jose's helper to build a synthetic source for a single update.
