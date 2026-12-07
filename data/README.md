@@ -3,8 +3,8 @@
 - `raw/boundaries/cb_2023_us_state_500k.zip` is the U.S. Census Bureau 2023
   Cartographic Boundary File for states and equivalent entities at 1:500,000
   scale. The ZIP includes its metadata.
-- `raw/population/usa_pd_2020_1km.tif` is the tracked population raster.
-  Its original source still needs to be recorded for the report.
+- `raw/population/usa_pd_2020_1km.tif` is the 2020 U.S. population density
+  raster from [WorldPop and CIESIN](https://doi.org/10.5258/SOTON/WP00674).
 - `raw/elevation/urls.txt` lists the USGS elevation GeoTIFF URLs. Downloaded and
   partial tiles under `raw/elevation/tiles/` are ignored by Git.
 - [`processed/`](processed/) contains generated mesh and transport geometry exports.
@@ -34,6 +34,6 @@ Void cells are assigned material ID 5 and source ID 0. The exporter stops
 if any Texas cell lacks a valid elevation sample. The three production
 meshes passed the elevation coverage check.
 
-The export stores IDs. The production [case file](../configs/README.md) supplies
-the 2 MeV cross sections and source strengths. Record their provenance, units,
-and any density or composition assumptions with the final case.
+The export stores IDs. The [production case file](../configs/texas_study.json)
+supplies the 2 MeV coefficients and source strengths. See the
+[case documentation](../configs/README.md) for their units and provenance.

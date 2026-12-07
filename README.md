@@ -122,7 +122,7 @@ The fixed-source solver starts with zero scalar flux and repeats source construc
 | [scripts/preprocessing/](scripts/preprocessing/) | Elevation download, hull meshing, region assignment, and geometry export |
 | [src/texas_transport/](src/texas_transport/) | Cartesian and quad sweeps, fixed-source iteration, and eigenvalue helpers |
 | [configs/](configs/) | Case format and Texas runner instructions |
-| [data/](data/) and [meshes/](meshes/) | Input provenance, region thresholds, reference mesh, and generated file locations |
+| [data/](data/) and [meshes/](meshes/) | Input provenance, region thresholds, and generated mesh and export locations |
 | [verification/](verification/) and [results/](results/) | Reproducible checks, refinement plot, and generated output locations |
 | [docs/](docs/) | Reporting and reproducibility notes |
 

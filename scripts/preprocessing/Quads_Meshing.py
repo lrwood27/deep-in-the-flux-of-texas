@@ -256,9 +256,6 @@ try:
     
     gmsh.model.mesh.generate(2) #creates the mesh, 2=2D
 
-    #course mesh file will be written separately, for more refinements the next loop is used
-    gmsh.write(str(MESH_DIR/'tx_mesh_ref0.msh')) 
-
     #Refinement loop, new .msh files written for each refinement level
     for lvl in range(max_refinement_lvl + 1):
 

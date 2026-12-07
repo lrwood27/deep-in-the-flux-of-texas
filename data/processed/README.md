@@ -10,8 +10,9 @@ level zero by default.
 | `calculation_geometry_ref0.npz` | `calculation_params.py --geometry-only` | Cell areas, face lengths, outward normals, and neighbors for the constant-flux verification case |
 
 The Texas fixed-source runner uses both production exports and verifies
-that their cell ordering and IDs match. Its vacuum boundary is set on all
-exterior faces, where the neighbor index is `-1`.
+that their cell ordering and IDs match. Exterior faces have neighbor
+index `-1`. The fixed-source runner uses vacuum by default and
+`--panhandle-inflow` to prescribe inflow on the tagged panhandle faces.
 
 Mesh nodes and centroids are stored in EPSG:5070 meters. The geometry
 exporter divides coordinate distances by 100,000 before it computes

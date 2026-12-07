@@ -6,15 +6,16 @@ Keep reusable numerical routines here, separate from scripts that read files or 
 | --- | --- |
 | `sweep.py` | Cartesian and quadrilateral step differencing, prescribed or vacuum inflow, and detection of stalled quad sweeps |
 | `fixed_source.py` | Isotropic scattering and fission-production source iteration with a scalar-flux convergence history |
-| `eigenvalue.py` | Fission-source, eigenvalue-update, and convergence helpers. The full `scaled_power_iteration` routine is unfinished. |
+| `eigenvalue.py` | Source-free power iteration with an inner scattering solve and convergence checks on the eigenvalue and fission-source shape |
 
 ## Quadrilateral sweep
 
 Call `initialize_quad_sweep` with the mesh geometry, directions, and total
 cross sections. It returns a callable that accepts `angular_source` with
 shape `(N, M)` for `N` cells and `M` directions and returns angular flux
-with the same shape. The callable delegates the cell balances to
-`sweep_quads`.
+with the same shape. It reuses the prepared cell order and balance
+coefficients. The one-shot `sweep_quads` function prepares those terms
+for each call.
 
 Omit `boundary_inflow` for vacuum, or supply an array of shape `(N, 4, M)`
 for prescribed incoming angular flux. The sweep uses these values on

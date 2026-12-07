@@ -1,1 +1,1 @@
-"""Single-group Texas transport solver package; implementation pending."""
+"""Steady-state, single-group discrete-ordinates transport solvers."""

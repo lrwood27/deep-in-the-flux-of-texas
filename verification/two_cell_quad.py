@@ -17,10 +17,6 @@ def main():
     # to each other's cell index. Exterior faces are marked -1.
     cell_neighbors = [[-1, 1, -1, -1], [0, -1, -1, -1]]
 
-    if normals is None or cell_neighbors is None:
-        print("Fill in TODOs 1 and 2 to run the face geometry checkpoint.")
-        return
-
     # The beam travels along +x. Both cells absorb particles and have zero
     # source inside the cell.
     directions = np.array([[1.0, 0.0]])

@@ -16,3 +16,6 @@ __pycache__/
 /meshes/generated/
 /results/*
 !/results/README.md
+
+# Local Overleaf draft
+/docs/final_report.tex

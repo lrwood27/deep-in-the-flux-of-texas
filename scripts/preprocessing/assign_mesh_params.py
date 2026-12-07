@@ -73,7 +73,7 @@ if len(mesh.get_cells_type('triangle')) > 0:
 
 #make sure theres quads in the mesh
 if len(quads) == 0:
-    raise ValueError('No quadrilaterals found in tx_mesh.msh.')
+    raise ValueError(f'No quadrilaterals found in {MESH_FILE}.')
 
 
 #quad/cell count
