@@ -53,7 +53,7 @@ See [verification/README.md](verification/README.md) for all cases, expected res
 
 ## Prepare and run the Texas case
 
-1. **Prepare matching production exports.** Generate the mesh, download the elevation tiles, and assign materials and sources. Verify elevation coverage in Texas before using the assignments. The current code assigns missing elevation to material ID 4, so unresolved cells need an explicit treatment before the data are used.
+1. **Prepare matching production exports.** Generate the mesh, download the elevation tiles, and assign materials and sources. The assignment script stops if any Texas cell lacks a valid elevation sample.
 
    ```powershell
    .\.venv\Scripts\python.exe scripts/preprocessing/Quads_Meshing.py

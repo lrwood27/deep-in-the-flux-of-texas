@@ -159,6 +159,13 @@ for file_num, dem_path in enumerate(dem_files, start=1):
         #^uncomment that if you want to see the progress
 print('done')
 
+missing_elevation = np.count_nonzero(~void_bool & ~np.isfinite(cell_elevation))
+if missing_elevation:
+    raise SystemExit(
+        f"Level {level}: {missing_elevation:,} Texas cells are missing elevation samples. "
+        "Check the USGS tiles and rerun the elevation download before exporting material IDs."
+    )
+
 
 #reading population density file
 cell_pop = np.full(len(quads), np.nan) #population density per cell array, initialized as nan

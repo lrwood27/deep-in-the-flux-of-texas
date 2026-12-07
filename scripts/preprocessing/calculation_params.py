@@ -159,9 +159,10 @@ face_bc[cell_neighbors==-1]=0
 #going through the panhandle edges and finding the face keys in face owners which match up
 for edge in panhandle_edges:
     face_key = tuple(sorted(edge)) #same process as earlier, face keys hold the node label pairs, now we are finding them for the panhandle edges
-    owner = face_owners.get(face_key) #returns [(cell ID, local face ID)]
-    cell_ID = owner[0][0] #get cell ID, first index of face_bc
-    face_ID = owner[0][1] #get face ID, whatever face index of the remaining 4 of face_bc
+    owners = face_owners.get(face_key, ())
+    if len(owners) != 1:
+        raise ValueError(f"Tagged panhandle edge {face_key} must belong to one boundary cell.")
+    cell_ID, face_ID = owners[0]
     face_bc[cell_ID, face_ID] = 1 #rewrite it as the incoming current BC
 
 

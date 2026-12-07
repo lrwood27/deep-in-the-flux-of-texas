@@ -30,9 +30,9 @@ picks a hypothetical source strength category.
 | 1 | 100 to under 1,000 | Weak |
 | 2 | 1,000 and above | Strong |
 
-Void cells are assigned material ID 5 and source ID 0. Missing elevation
-currently falls through to material ID 4 in Texas cells. Verify coverage and
-resolve missing samples before using the material map in the eigenvalue solve.
+Void cells are assigned material ID 5 and source ID 0. The exporter stops
+if any Texas cell lacks a valid elevation sample. The three production
+meshes passed the elevation coverage check.
 
 The export stores IDs. The production [case file](../configs/README.md) supplies
 the 2 MeV cross sections and source strengths. Record their provenance, units,
