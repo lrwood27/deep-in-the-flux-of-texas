@@ -1,5 +1,7 @@
 """Step-difference transport sweeps."""
 
+from collections import deque
+
 import numpy as np
 
 
@@ -81,68 +83,94 @@ def sweep_quads(cell_areas, face_lengths, normals, cell_neighbors,
 
     Keep the same cell order and the same local face order across all arrays.
     """
-    normals = np.asarray(normals)
-    cell_neighbors = np.asarray(cell_neighbors)
+    # A direct call builds the sweep order and uses it for one angular source.
+    cell_areas = np.asarray(cell_areas)
+    prepared_directions = _prepare_quad_directions(
+        cell_areas, np.asarray(face_lengths), np.asarray(normals),
+        np.asarray(cell_neighbors), directions, np.asarray(sigma_t),
+    )
+    return _sweep_prepared_quads(cell_areas, prepared_directions, angular_source,
+                               boundary_inflow)
+
+
+def _prepare_quad_directions(cell_areas, face_lengths, normals, cell_neighbors,
+                             directions, sigma_t):
+    """Compute the upstream order and fixed balance terms for each direction."""
     n_cells = len(cell_areas)
-    psi = np.zeros((n_cells, len(directions)))
+    # The collision term in the cell balance is the same for every direction.
+    collision = sigma_t * cell_areas
+    prepared_directions = []
 
     for m, direction in enumerate(directions):
-        # Project the direction onto each outward normal to get one
-        # signed value per cell face.
+        # The dot product is negative for inflow and positive for outflow.
+        # Multiplying by face length gives the signed streaming coefficient.
         face_dots = normals @ direction
+        streaming = face_lengths * face_dots
 
-        # Visit any cell whose upstream cells have already been solved.
-        # A new direction needs its own solved flags.
-        solved = np.zeros(n_cells, dtype=bool)
-        while not np.all(solved):
-            made_progress = False
-            for cell in range(n_cells):
-                if solved[cell]:
-                    continue
+        # Step differencing uses the cell flux on every outgoing face.
+        # Add their streaming coefficients to the collision coefficient.
+        denominator = collision + np.sum(np.where(face_dots > 0, streaming, 0), axis=1)
 
-                # Negative projections mark incoming faces. Positive ones mark
-                # outgoing faces. A zero projection carries no flow.
-                incoming_faces = np.where(face_dots[cell] < 0)[0]
-                outgoing_faces = np.where(face_dots[cell] > 0)[0]
-                # Wait for unsolved upstream cells. A boundary face (-1)
-                # already has prescribed inflow.
-                ready = True
-                for face in incoming_faces:
-                    neighbor = cell_neighbors[cell, face]
-                    if neighbor != -1 and not solved[neighbor]:
-                        ready = False
-                        break
+        # Store each incoming face and its coefficient for the sweep.
+        # Also count how many upstream faces each cell is waiting for.
+        incoming = [[] for _ in range(n_cells)]
+        downstream = [[] for _ in range(n_cells)]
+        pending = [0] * n_cells
+        for cell, face in zip(*np.nonzero(face_dots < 0)):
+            neighbor = cell_neighbors[cell, face]
+            # The minus sign turns an incoming coefficient into a magnitude.
+            incoming[cell].append((face, neighbor, -streaming[cell, face]))
+            if neighbor != -1:
+                # Record which cell becomes one step closer to ready when
+                # its upstream neighbor is scheduled.
+                pending[cell] += 1
+                downstream[neighbor].append(cell)
 
-                if not ready:
-                    continue
+        # Exterior inflow is already prescribed, so only interior faces
+        # can hold up a cell. The queue starts with cells that have no waits.
+        ready = deque(cell for cell, count in enumerate(pending) if count == 0)
+        order = []
+        while ready:
+            # Take the next ready cell and put it in the sweep order.
+            cell = ready.popleft()
+            order.append(cell)
+            for neighbor in downstream[cell]:
+                # One upstream face is now accounted for. Add the neighbor
+                # to the queue as soon as all of its upstream faces are ready.
+                pending[neighbor] -= 1
+                if pending[neighbor] == 0:
+                    ready.append(neighbor)
 
-                # Sum the inflow from boundary faces and upstream cells.
-                # The face length and projection magnitude convert angular
-                # flux into the incoming contribution to the cell balance.
-                inflow_sum = 0.0
-                for face in incoming_faces:
-                    neighbor = cell_neighbors[cell, face]
-                    if neighbor == -1:
-                        face_flux = boundary_inflow[cell, face, m]  # Look up the prescribed boundary value.
-                    else:
-                        face_flux = psi[neighbor, m]  # Look up the solved upstream cell value.
-                    inflow_sum += face_flux * face_lengths[cell, face] * np.abs(face_dots[cell, face])
+        # If the queue runs out early, some cells are still waiting on
+        # each other. Report the direction where the sweep would stall.
+        if len(order) != n_cells:
+            raise ValueError(f"Sweep stalled for direction {m}. Check face dependencies.")
+        prepared_directions.append((order, incoming, denominator))
 
-                # Step differencing uses the cell flux on every outgoing face,
-                # so their streaming coefficients add in the denominator.
-                outflow_coefficient = 0.0
-                for face in outgoing_faces:
-                    outflow_coefficient += face_lengths[cell, face] * face_dots[cell, face]
-                # The cell flux balances source and inflow against
-                # collisions and outflow.
-                area = cell_areas[cell]
-                cell_flux = (angular_source[cell, m] * area + inflow_sum) / (sigma_t[cell] * area + outflow_coefficient)
-                psi[cell, m] = cell_flux
-                solved[cell] = True
-                made_progress = True
+    return prepared_directions
 
-            if not made_progress:
-                raise ValueError(f"Sweep stalled for direction {m}. Check face dependencies.")
+
+def _sweep_prepared_quads(cell_areas, prepared_directions, angular_source,
+                         boundary_inflow):
+    """Evaluate the cell balance in the precomputed order."""
+    # Start fresh for this source. Each column holds one direction's flux.
+    psi = np.zeros((len(cell_areas), len(prepared_directions)))
+
+    for m, (order, incoming, denominator) in enumerate(prepared_directions):
+        for cell in order:
+            inflow_sum = 0.0
+            for face, neighbor, coefficient in incoming[cell]:
+                # An exterior face uses the prescribed value. An interior
+                # face takes the flux from the already-solved upstream cell.
+                if neighbor == -1:
+                    face_flux = boundary_inflow[cell, face, m]
+                else:
+                    face_flux = psi[neighbor, m]
+                inflow_sum += face_flux * coefficient
+
+            # Multiply the source density by the cell area. The sum of
+            # source and inflow is divided by the cached loss coefficient.
+            psi[cell, m] = (angular_source[cell, m] * cell_areas[cell] + inflow_sum) / denominator[cell]
 
     return psi
 
@@ -159,10 +187,12 @@ def initialize_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
     boundary_inflow has shape (N, 4, M) and supplies angular flux on incoming
     exterior faces. The default, None, sets all exterior inflow to zero (vacuum).
     The returned sweep(angular_source) takes a source of shape (N, M) and
-    returns the angular flux psi with the same shape.
+    returns the angular flux psi with the same shape. Initialize a new
+    sweep if the geometry, directions, or total cross sections change.
     """
-    # Store the case inputs so each iteration supplies only angular_source.
-    cell_areas = np.asarray(cell_areas , dtype = float)
+    # Copy the areas so the source and collision terms keep using the same
+    # areas even if the caller changes its input array later.
+    cell_areas = np.array(cell_areas , dtype = float)
     face_lengths = np.asarray(face_lengths , dtype = float)
     normals = np.asarray(normals , dtype = float)
     cell_neighbors = np.asarray(cell_neighbors)
@@ -215,8 +245,12 @@ def initialize_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
 
     ### Sweep callback ###
     source_shape = (n_cells , n_directions)
+    # Build the order and coefficients once for the whole iterative solve.
+    prepared_directions = _prepare_quad_directions(
+        cell_areas , face_lengths , normals , cell_neighbors , directions , sigma_t ,
+    )
 
-    # The returned function reuses the arrays above and accepts a new source.
+    # Each call uses the saved order and coefficients with the new source.
     def sweep(angular_source):
         angular_source = np.asarray(angular_source , dtype = float)
 
@@ -227,9 +261,8 @@ def initialize_quad_sweep(cell_areas , face_lengths , normals , cell_neighbors ,
         if not np.all(np.isfinite(angular_source)):
             raise ValueError('The angular source must be finite.')
 
-        return sweep_quads(
-            cell_areas , face_lengths , normals , cell_neighbors ,
-            directions , sigma_t , angular_source , boundary_inflow ,
+        return _sweep_prepared_quads(
+            cell_areas , prepared_directions , angular_source , boundary_inflow ,
         )
 
     return sweep

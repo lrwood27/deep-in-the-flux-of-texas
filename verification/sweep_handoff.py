@@ -55,8 +55,19 @@ def main():
         initialize_quad_sweep(areas , lengths , normals , neighbors ,
                               directions , sigma_t , boundary_inflow = np.full((2 , 4 , 2) , np.nan))
 
+    # Give cell 0 an artificial upstream neighbor on its left face.
+    # Cell 1 already depends on cell 0, so neither can be scheduled for +x.
+    cyclic_neighbors = neighbors.copy()
+    cyclic_neighbors[0 , 0] = 1
+
+    # Check that initialization reports the blocked direction.
+    with np.testing.assert_raises_regex(ValueError , 'Sweep stalled for direction 0'):
+        initialize_quad_sweep(areas , lengths , normals , cyclic_neighbors ,
+                              directions[:1] , sigma_t)
+
     print('PASS: default vacuum, explicit zero inflow, and prescribed inflow.')
     print('PASS: repeated sweeps accept different sources and malformed inflow is rejected.')
+    print('PASS: the initializer reports a cyclic face dependency.')
 
     ### One eigenvalue update ###
     # Use Jose's helper to build a synthetic source for a single update.
