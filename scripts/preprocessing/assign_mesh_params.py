@@ -25,7 +25,7 @@ from matplotlib.patches import Patch
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
-ELEVATION_DIR = PROJECT_ROOT / "Elevation"
+ELEVATION_DIR = RAW_DATA_DIR / "elevation" / "tiles"
 
 MESH_DIR = PROJECT_ROOT / "meshes" / "generated"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
