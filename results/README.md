@@ -21,6 +21,10 @@ the project dependencies installed. The elevation downloader fetches the
 USGS tiles listed in `data/raw/elevation/urls.txt`. The Census boundary
 and population raster are included in the repository.
 
+The dependency list pins Gmsh 4.14.1 to reproduce the report meshes.
+The expected cell counts for refinement levels 0, 1, and 2 are 7,976,
+31,904, and 127,616.
+
 ```powershell
 python -m pip install -r requirements.txt
 python -m scripts.preprocessing.elevation_download
@@ -39,6 +43,9 @@ Remove-Item Env:MPLBACKEND
 ```
 
 The study uses [the report case settings](../configs/texas_study.json).
+The weak source is 1, the baseline strong source is 15, and the comparison
+strong source is 30. The example configuration in `configs/texas.json`
+uses 1, 2, and 10.
 For each mesh and quadrature combination, the driver solves the
 vacuum eigenvalue problem first, then saves the two fixed-source fields
 and their iteration histories to
@@ -62,3 +69,21 @@ $env:MPLBACKEND = "Agg"
 python -c "import os; from scripts.preprocessing.assign_mesh_params import domain_map, mesh_map, mat_map, source_map; os.chdir('results/texas_extended_study'); domain_map(); mesh_map(); mat_map(); source_map()"
 Remove-Item Env:MPLBACKEND
 ```
+
+## Report figure index
+
+Run commands from the repository root. For the preprocessing maps, use
+the single PowerShell Python command above with `MPLBACKEND=Agg`. The
+Texas results plots use the saved arrays from `python -m scripts.run_texas_study`.
+
+| Report figure | Command |
+| --- | --- |
+| `domain_map.png` | Preprocessing map command above, `domain_map()` |
+| `mesh_map.png` | Preprocessing map command above, `mesh_map()` |
+| `mat_map.png` | Preprocessing map command above, `mat_map()` |
+| `source_map.png` | Preprocessing map command above, `source_map()` |
+| `cartesian_convergence.png` | `python -m verification.attenuation_refinement` |
+| `texas_scalar_flux.png` | `python -m scripts.plot_texas_study` |
+| `angular_refinement_level2.png` | `python -m scripts.plot_texas_study` |
+| `fixed_source_convergence.png` | `python -m scripts.plot_texas_study` |
+| `texas_flux_comparison.png` | `python -m scripts.plot_texas_study` |

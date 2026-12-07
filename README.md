@@ -12,12 +12,12 @@ This project uses a simplified Texas map as a test problem for steady-state, sin
 
 | Component | Status |
 | --- | --- |
-| Texas preprocessing | Hull and void meshing, centroid sampling, material and source assignment, and cell-face geometry export are implemented. Elevation coverage and the final production exports still need to be verified. |
+| Texas preprocessing | Hull and void meshing, centroid sampling, material and source assignment, and cell-face geometry export are implemented. All 191 listed elevation tiles were present for the production runs, and every Texas cell had an elevation sample at each of the three mesh levels. |
 | Transport sweep | Cartesian and quadrilateral step differencing are implemented. The quad initializer supports vacuum and prescribed inflow. |
 | Fixed-source iteration | Isotropic scattering and fission-production sources, convergence tracking, and a Texas baseline/comparison runner are implemented and tested on synthetic cases. |
-| Eigenvalue solver | Fission-source, eigenvalue-update, and convergence helpers are implemented. The handoff test checks one update. |
+| Eigenvalue solver | Source-free power iteration converged to a subcritical eigenvalue for all seven mesh and quadrature cases. The 127,616-cell, 24-ordinate case gave $k_{\mathrm{eff}}=0.289647$. |
 | Verification | The constant-solution, two-cell, skewed-cell, and solver handoff checks passed. The Cartesian attenuation plot gives an observed spatial order of **0.993**. |
-| Production Texas results | Subcritical eigenvalue, baseline and comparison flux maps, and iteration histories for the level-2 mesh with 24 ordinates. |
+| Production Texas results | Baseline and comparison flux maps, fixed-source convergence histories, and spatial and angular sensitivity results. |
 
 The current project scope is steady state. Transient beam transport, reflective boundaries, and DG-P1 are deferred.
 
@@ -78,6 +78,9 @@ See [verification/README.md](verification/README.md) for all cases, expected res
 
 To regenerate the report cases and figures from the raw inputs, follow the
 [report figure workflow](results/README.md#regenerate-the-report-figures).
+The report uses [the study configuration](configs/texas_study.json), with
+weak, baseline strong, and comparison strong source strengths of 1, 15,
+and 30. The example runner configuration uses 1, 2, and 10.
 
 To view the preprocessing maps, launch `scripts/preprocessing/assign_mesh_params.py` with `python -i` and call `mesh_map()`, `elev_map()`, `pop_map()`, `mat_map()`, or `source_map()`. The mesh, material, and source functions also save PNGs in the working directory.
 
@@ -132,4 +135,4 @@ The fixed-source solver starts with zero scalar flux and repeats source construc
 | **December 7, 11:59 p.m.** | Final report, slides, and Git repository link |
 | December 10 | Presentation and live Q&A |
 
-The final report should give the case inputs and sources, convergence evidence, comparison results, reproduction commands, and required AI-use disclosure. See [data/README.md](data/README.md) for the data citations and [docs/README.md](docs/README.md) for report items that still need the production results.
+The final report should give the case inputs and sources, convergence evidence, comparison results, reproduction commands, and required AI-use disclosure. See [data/README.md](data/README.md) for the input data sources and the [report figure index](results/README.md#report-figure-index) for the commands.

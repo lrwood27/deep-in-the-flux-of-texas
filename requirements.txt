@@ -1,7 +1,7 @@
 numpy
 geopandas
 shapely
-gmsh
+gmsh==4.14.1
 meshio
 rasterio
 matplotlib

@@ -25,7 +25,10 @@ provides the measured spatial order. Its plot compares the maximum absolute
 outlet error against cell width, with the slope computed from the two finest
 grids. Set `MPLBACKEND=Agg` in the environment if a graphical backend is unavailable.
 
-The handoff test covers one eigenvalue update. Full eigenvalue convergence and
-the Texas baseline and comparison runs require the final case inputs. A
-nonconstant quad refinement study, angular refinement, and a separate global
-particle-balance test have yet to be run.
+The handoff test checks one eigenvalue update against a hand calculation.
+The full Texas computation converged to a subcritical eigenvalue for all
+seven cases. Both level-2 S6 fixed-source cases reached a relative
+scalar-flux change below `1e-8` in 47 sweeps. The Texas mesh and angular
+comparisons measure sensitivity to resolution. The Cartesian attenuation
+test supplies the measured order against a known solution. See the
+[report figure workflow](../results/README.md#regenerate-the-report-figures).
