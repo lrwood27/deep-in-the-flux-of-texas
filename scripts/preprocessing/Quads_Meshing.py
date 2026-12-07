@@ -16,12 +16,14 @@ import matplotlib.pyplot as plt
 
 # Repository paths added because of Luke
 # This script is in scripts/preprocessing/Quads_Meshing.py.
+#locate project root rather than relying on working directory
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
 MESH_DIR = PROJECT_ROOT / "meshes" / "generated"
 
+#Cartographic boundary file used for texas boundary, contains all states 
 BOUNDARY_FILE = (
     RAW_DATA_DIR / "boundaries" / "cb_2023_us_state_500k.zip"
 )
@@ -104,6 +106,7 @@ simple_tx = new_tx.simplify(tolerance=simplify_tolerance, preserve_topology=True
 
 
 #creating a convex hull around texas, not simplifying texas even further
+#shapely has a convex hull function
 hull = simple_tx.convex_hull
 #^separate geometry enclosing texas
 

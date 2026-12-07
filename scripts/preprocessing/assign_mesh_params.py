@@ -277,6 +277,55 @@ np.savez(MESH_PARAMS_FILE, nodes=nodes, quads=quads,
 
 
 #Plots
+#texas and convex hull domain
+def domain_map():
+    fig, ax = plt.subplots(figsize=(8, 8), layout="constrained")
+
+    texas_color = "lightblue"
+    void_color = "lightgray"
+
+    regions = PolyCollection(
+        nodes[quads],
+        facecolors=np.where(void_bool, void_color, texas_color),
+        edgecolors="none",
+        antialiaseds=False,
+    )
+    ax.add_collection(regions)
+    tx_quads = quads[cell_region == tx_region]
+    edges = np.column_stack((
+        tx_quads.ravel(),
+        np.roll(tx_quads, -1, axis=1).ravel(),
+    ))
+    edges = np.sort(edges, axis=1)
+    unique_edges, counts = np.unique(edges, axis=0, return_counts=True)
+
+    ax.add_collection(LineCollection(
+        nodes[unique_edges[counts == 1]],
+        colors="dimgray",
+        linewidths=0.8,
+        linestyles="--",
+        zorder=10,
+    ))
+    ax.autoscale_view()
+    ax.set_aspect("equal")
+
+    ax.set_xlabel("Easting (meters, EPSG:5070)", fontsize=14)
+    ax.set_ylabel("Northing (meters, EPSG:5070)", fontsize=14)
+    ax.tick_params(axis="both", labelsize=12)
+
+    ax.legend(
+        handles=[
+            Patch(facecolor=texas_color, edgecolor="black", label="Texas"),
+            Patch(facecolor=void_color, edgecolor="black", label="Void"),
+        ],
+        loc="upper right",
+        fontsize=12,
+    )
+
+    fig.savefig('domain_map.png', dpi=300, bbox_inches="tight")
+
+    plt.show()
+
 
 #view current mesh
 def mesh_map():
