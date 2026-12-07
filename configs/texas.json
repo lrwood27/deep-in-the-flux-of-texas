@@ -10,6 +10,6 @@
   ],
   "weights": [3.141592653589793, 3.141592653589793, 3.141592653589793, 3.141592653589793],
   "weak_source": 1.0,
-  "strong_source": 100.0,
-  "comparison_strong_source": 1000.0
+  "strong_source": 2.0,
+  "comparison_strong_source": 10.0
 }

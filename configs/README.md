@@ -47,28 +47,31 @@ centimeter. Use the cross sections directly with those scaled lengths.
 ## Fixed-source run
 
 Source strengths are hypothetical, angle-integrated values in model units.
-Source ID 0 is fixed at zero. The baseline uses `weak_source = 1.0` and
-`strong_source = 10.0` for a strong-to-weak ratio of 10:1. The comparison
-keeps the weak source at 1.0 and uses `comparison_strong_source = 20.0`
-for a ratio of 20:1.
+Source ID 0 is fixed at zero. The comparison keeps `weak_source` fixed
+and substitutes `comparison_strong_source` for `strong_source`. The
+checked-in starting values are 1, 2, and 10 for the weak, strong, and
+comparison strong sources, respectively. For the final report runs,
+use 1, 15, and 30 with the matching mesh, quadrature, and panhandle inflow.
 
 The default inputs are `data/processed/calculation_params_ref0.npz` and
 `data/processed/mesh_params_ref0.npz`, generated together from the same
 mesh. The runner checks that their quads, material IDs, and source IDs
-match in cell order. It calls `initialize_quad_sweep` with default vacuum
-inflow on every exterior face. Use `--geometry` and `--mesh` to supply
-different paths.
+match in cell order. Use `--geometry` and `--mesh` to supply exports for
+a different mesh level. Use `--panhandle-inflow VALUE` to prescribe
+angular flux per inward ordinate on tagged panhandle faces. The other
+exterior faces use vacuum.
 
 From the repository root, replace `CONVERGED_KEFF` with the converged
 source-free eigenvalue from the same mesh, materials, and quadrature. The
-full eigenvalue iteration is still being completed. The runner requires a
-supplied value in the range $0<k_{\mathrm{eff}}<1$.
+runner requires a supplied value in the range $0<k_{\mathrm{eff}}<1$.
 
 ```powershell
 python -m scripts.run_texas_fixed_source configs/texas.json --keff CONVERGED_KEFF
 ```
 
-The command writes `flux.npz` and `texas_flux_comparison.png` to
-`results/texas_fixed_source/` by default. The NPZ contains both scalar flux
-fields and their iteration histories. Run the synthetic boundary and solver
-handoff checks with `python -m verification.sweep_handoff`.
+The command writes `flux.npz`, `texas_scalar_flux.png`, and
+`texas_flux_comparison.png` to `results/texas_fixed_source/` by default.
+The NPZ contains both scalar-flux fields and their iteration histories.
+The maps use Viridis with a fixed square-root color scale. The comparison
+panels share one flux range. Run the synthetic boundary and solver handoff
+checks with `python -m verification.sweep_handoff`.
