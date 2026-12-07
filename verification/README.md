@@ -1,23 +1,31 @@
-# Numerical verification cases
+# Numerical verification
 
-Put analytical reference solutions, reproducible case drivers, and refinement studies here.
-These are planned cases; none is implemented yet. Reuse solver routines from
-`src/texas_transport/` rather than copying transport algorithms into case drivers.
+Run each module from the repository root with the Python environment described
+in the [project README](../README.md#set-up).
 
-Development order:
+| Command | What it checks | Expected result |
+| --- | --- | --- |
+| `python -m verification.infinite_medium_square` | Exact constant angular and scalar flux with prescribed Cartesian inflow | Maximum errors at roundoff |
+| `python -m verification.attenuation_refinement` | Outlet flux compared with the pure-absorber exponential solution on four Cartesian grids | Observed order **0.993** and `results/cartesian_convergence.png` |
+| `python -m verification.two_cell_quad` | Upwind flux transfer over a shared face | Angular fluxes of `0.5` and `0.25` |
+| `python -m verification.skewed_quad` | Quad face balance with one and three incoming faces | Angular fluxes of `20/17` and `22/17` |
+| `python -m verification.texas_quad_constant` | Constant flux on the level-zero Texas geometry with uniform coefficients and prescribed exact inflow | For the tested 7,976-cell export, maximum angular and scalar errors of `6.939e-17` and `4.441e-16` |
+| `python -m verification.sweep_handoff` | Default and explicit vacuum, prescribed inflow, invalid inflow, repeated sources, one eigenvalue update, and synthetic fixed-source iteration | Hand calculations match and the fixed-source flux reaches `5/6` in 15 sweeps |
 
-1. `infinite_medium_square`: uniform absorption-only material/source, with
-   Sigma_s = Sigma_f = 0 and exact incoming angular flux Q / (4*pi*Sigma_t).
-2. `infinite_medium_quads`: the same homogeneous test on the arbitrary-quadrilateral
-   Texas geometry; replace geographic material/source assignments for this test.
-3. `attenuation`: nonconstant pure-absorber solution to test directional transport.
-4. `manufactured`: prescribed nonconstant angular flux, consistent forcing/inflow,
-   and spatial/angular refinement. Expect first-order spatial accuracy for step differencing.
-5. `balance_and_coupling`: face/global balance, scattering/fission coupling,
-   inflow/outflow face patterns, and sweep-cycle convergence where applicable.
+For the Texas constant test, generate the mesh and then run
+`python scripts/preprocessing/calculation_params.py --geometry-only`. The test
+also accepts the level-zero production calculation export when the
+geometry-only export is absent. See [generated solver inputs](../data/processed/README.md).
 
-The constant infinite-medium solution tests consistency, not spatial convergence order.
-Keep small case inputs/reference values in Git. Save generated fields, error tables,
-and figures under `results/<case-name>/`.
-Production Texas eigenvalue and population-source runs belong in workflow scripts,
-not in the homogeneous infinite-medium verification case.
+For the absorption-only constant case, the exact scalar flux is
+$Q/\Sigma_t$ and the angular inflow is $Q/(4\pi\Sigma_t)$ for the
+angle-integrated external source $Q$. The Texas benchmark applies those same
+uniform inputs to every cell. The nonconstant Cartesian attenuation benchmark
+provides the measured spatial order. Its plot compares the maximum absolute
+outlet error against cell width, with the slope computed from the two finest
+grids. Set `MPLBACKEND=Agg` in the environment if a graphical backend is unavailable.
+
+The handoff test covers one eigenvalue update. Full eigenvalue convergence and
+the Texas baseline and comparison runs require the final case inputs. A
+nonconstant quad refinement study, angular refinement, and a separate global
+particle-balance test have yet to be run.
