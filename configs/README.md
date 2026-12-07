@@ -1,16 +1,8 @@
 # Case inputs
 
-Put small, version-controlled simulation inputs here once an input format is chosen.
-Do not embed team-specific paths or generated flux arrays in case inputs.
-
-Future cases should declare mesh/geometry, material assignments, 2 MeV cross sections
-(or microscopic data plus densities/compositions), length units, angular quadrature,
-external source strengths, boundary conditions, iteration tolerances, and output location.
-Keep the eigenvalue and source-driven Texas cases distinct.
-Record the source of cross-section data and conversion assumptions.
-
-For the Texas baseline and source comparison, save a JSON case file with this
-structure. Replace the `null` entries with the team's confirmed inputs. The
+The implemented Texas runner reads a JSON case. Save the production inputs
+as `configs/texas.json` using this structure. Replace the `null` values with
+the team's confirmed inputs before running. The
 directions and weights below are the four-direction convention used in the
 constant verification case. Use the same quadrature as in the eigenvalue run.
 
@@ -34,21 +26,28 @@ constant verification case. Use the same quadrature as in the eigenvalue run.
 
 Cross-section entries follow material IDs 0 through 5 and use inverse model
 length units. Material 5 is void. Record the 2 MeV data source and length
-scaling alongside the case. Source strengths are angle-integrated, with source
-ID 0 fixed at zero.
+scaling alongside the case. If the tables are computed from microscopic
+data, also record the assumed densities and compositions. Source strengths
+are angle-integrated, with source ID 0 fixed at zero. The comparison holds
+the weak source fixed and changes the strong source strength.
 
-Use the two production exports from the same mesh level in
-`data/processed/`. The runner checks that their quads and region IDs match in
-cell order. The runner calls `initialize_quad_sweep` with its default vacuum
-inflow on every exterior face.
+The default inputs are `data/processed/calculation_params_ref0.npz` and
+`data/processed/mesh_params_ref0.npz`, generated together from the same
+mesh. The runner checks that their quads, material IDs, and source IDs
+match in cell order. It calls `initialize_quad_sweep` with default vacuum
+inflow on every exterior face. Use `--geometry` and `--mesh` to supply
+different paths.
 
 From the repository root, replace `CONVERGED_KEFF` with the converged
-eigenvalue from the same mesh, materials, and quadrature.
+source-free eigenvalue from the same mesh, materials, and quadrature. The
+full eigenvalue iteration is still being completed. The runner requires a
+supplied value in the range $0<k_{\mathrm{eff}}<1$.
 
 ```powershell
 python -m scripts.run_texas_fixed_source configs/texas.json --keff CONVERGED_KEFF
 ```
 
-The command writes the scalar flux maps and iteration histories to
-`results/texas_fixed_source/`. Run the synthetic boundary and solver handoff checks with
-`python -m verification.sweep_handoff`.
+The command writes `flux.npz` and `texas_flux_comparison.png` to
+`results/texas_fixed_source/` by default. The NPZ contains both scalar flux
+fields and their iteration histories. Run the synthetic boundary and solver
+handoff checks with `python -m verification.sweep_handoff`.

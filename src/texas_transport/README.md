@@ -2,18 +2,11 @@
 
 Keep reusable numerical routines here, separate from scripts that read files or run cases.
 
-Solver modules and planned additions
-
-| Module | Responsibility |
+| Module | Current implementation |
 | --- | --- |
-| `mesh.py` | Shared cell/face representation, square grids, mesh import, areas, normals, neighbors, region IDs. |
-| `quadrature.py` | Discrete directions and weights with an explicit normalization. |
-| `materials.py` | 2 MeV cross-section input, density/composition conversion, units, and consistency checks. |
-| `sources.py` | Population IDs mapped to physical source strengths; scattering/fission source construction. |
-| `boundaries.py` | Vacuum, prescribed analytical inflow, and eventually incident-beam boundary data. |
-| `sweep.py` | Upwind step cell balance, ordinate-dependent dependencies, and detection of stalled sweeps. |
-| `fixed_source.py` | Scattering/fission iteration, convergence, and source-driven flux calculation. |
-| `eigenvalue.py` | Source-free k-effective iteration and normalization. |
+| `sweep.py` | Cartesian and quadrilateral step differencing, prescribed or vacuum inflow, and detection of stalled quad sweeps |
+| `fixed_source.py` | Isotropic scattering and fission-production source iteration with a scalar-flux convergence history |
+| `eigenvalue.py` | Fission-source, eigenvalue-update, and convergence helpers. The full `scaled_power_iteration` routine is unfinished. |
 
 ## Quadrilateral sweep
 
@@ -26,10 +19,20 @@ with the same shape. The callable delegates the cell balances to
 Omit `boundary_inflow` for vacuum, or supply an array of shape `(N, 4, M)`
 for prescribed incoming angular flux. The sweep uses these values on
 incoming exterior faces. Set entries to zero on exterior portions that
-should remain vacuum. Reflection requires updating incoming values from
-outgoing boundary fluxes and would need a boundary coupling step.
+should use vacuum. The number of ordinates comes from the directions
+array. Match each direction to a positive quadrature weight when forming
+scalar flux. The fixed-source solver expects those weights to sum to $4\pi$.
 
-Start with a square-grid mesh and the absorption-only infinite-medium case.
-Use the same cell/face interface for the arbitrary quadrilateral solver afterward.
-Add a transient module only after the steady-state solver is verified.
-Avoid file downloads, plotting windows, or full calculations as side effects of imports.
+## Fixed-source iteration
+
+`solve_fixed_source` takes the sweep callable, quadrature weights, per-cell
+scattering and fission-production cross sections, and the angle-integrated
+external source. It returns scalar flux and an array of relative changes,
+one per sweep. The convergence metric divides the maximum absolute change
+by the larger maximum absolute flux of the two iterates. Two zero iterates
+give a change of zero. The defaults are a tolerance of `1e-8` and a limit
+of 500 sweeps. Failure to converge within the limit raises an error.
+
+Run the synthetic boundary and solver checks with
+`python -m verification.sweep_handoff`. Case inputs and the production
+workflow are described in [configs/README.md](../../configs/README.md).

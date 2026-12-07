@@ -1,9 +1,7 @@
 # Automated tests
 
-No automated tests are implemented yet. Place focused tests of implemented routines here:
-cell areas/normals and neighbors, quadrature normalization, source/material assignment,
-boundary inflow, step cell balance, and iteration stopping criteria.
-
-Use tiny deterministic inputs. End-to-end analytical cases and refinement studies
-belong in `verification/`; tests may run small versions once a test runner is selected.
-Do not require elevation downloads or the full Texas calculation for routine unit tests.
+The current executable tests are in [`verification/`](../verification/).
+Use `python -m verification.sweep_handoff` for a small deterministic check
+of vacuum and prescribed inflow, the eigenvalue helper handoff, and
+fixed-source convergence. The verification README lists the mesh-based
+and refinement cases.

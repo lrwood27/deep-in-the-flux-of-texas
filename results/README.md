@@ -1,10 +1,14 @@
 # Generated results
 
-Write run outputs under a case-specific directory, for example
-`infinite_medium_square/`, `infinite_medium_quads/`, `texas_eigenvalue/`, or
-`texas_fixed_source/`. These directories are ignored by Git by default.
+Generated outputs here are ignored by Git.
 
-Preserve the input configuration, mesh resolution, quadrature order, software versions,
-convergence history, and command used with each run. Separate fields, tables, and figures
-within a run only as needed. Curated figures for the report may be committed under `docs/`
-with a reproducible generation command.
+| Output | How it is generated |
+| --- | --- |
+| `cartesian_convergence.png` | `python -m verification.attenuation_refinement` from the repository root |
+| `texas_fixed_source/flux.npz` | The Texas runner saves the two scalar-flux fields, iteration histories, and case arrays. |
+| `texas_fixed_source/texas_flux_comparison.png` | The same runner plots the baseline and comparison with a shared color scale. |
+
+See [the Texas workflow](../README.md#prepare-and-run-the-texas-case) for the
+inputs and eigenvalue required to generate the production results. Record
+the mesh level, quadrature, configuration, software versions, convergence
+criteria, and command with the figures used in the report.
