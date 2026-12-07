@@ -15,7 +15,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.collections import PolyCollection
+from matplotlib.collections import LineCollection, PolyCollection
+from matplotlib.patheffects import withStroke
 
 from src.texas_transport.fixed_source import solve_fixed_source
 from src.texas_transport.sweep import initialize_quad_sweep
@@ -23,6 +24,24 @@ from src.texas_transport.sweep import initialize_quad_sweep
 #################
 ### Functions ###
 #################
+
+
+def _plot_flux_panel(ax , polygons , texas_edges , flux , vmax , title):
+    colors = PolyCollection(polygons , array = flux , edgecolors = 'none' ,
+                            antialiaseds = False , cmap = 'viridis')
+    colors.set_clim(0 , vmax)
+    ax.add_collection(colors)
+
+    # A thin dark stroke keeps the white outline visible on bright flux cells.
+    outline = LineCollection(texas_edges , colors = 'white' , linewidths = 0.8 ,
+                             path_effects = [withStroke(linewidth = 1.6 , foreground = '#202020')] ,
+                             zorder = 3)
+    ax.add_collection(outline)
+    ax.autoscale_view()
+    ax.set_aspect('equal')
+    ax.set_title(title)
+    ax.set_xlabel('Easting (km)')
+    return colors
 
 
 def main():
@@ -161,18 +180,31 @@ def main():
         nu_sigma_f = nu_sigma_f ,
     )
 
+    ### Texas outline ###
+    # Trace the faces where Texas meets either the void or the outer hull.
+    texas_edges = []
+    for cell in np.flatnonzero(material_ids != 5):
+        for face , neighbor in enumerate(neighbors[cell]):
+            if neighbor == -1 or material_ids[neighbor] == 5:
+                next_vertex = (face + 1) % 4
+                texas_edges.append(polygons[cell , [face , next_vertex]])
+
+    ### Standalone baseline plot ###
+    fig , ax = plt.subplots(figsize = (6.5 , 5.5) , layout = 'constrained')
+    colors = _plot_flux_panel(ax , polygons , texas_edges , baseline , np.max(baseline) ,
+                              f'Texas baseline (strong / weak = {strong / weak:g})')
+    ax.set_ylabel('Northing (km)')
+    fig.colorbar(colors , ax = ax , label = 'Scalar flux (model units)')
+    fig.savefig(args.output / 'texas_scalar_flux.png' , dpi = 200)
+    plt.close(fig)
+
     ### Flux comparison plot ###
     # Use one color scale so the maps can be compared directly.
     fig , axes = plt.subplots(1 , 2 , figsize = (10 , 5) , layout = 'constrained')
     vmax = max(np.max(baseline) , np.max(changed))
     for ax , phi , strength in zip(axes , [baseline , changed] , [strong , comparison]):
-        colors = PolyCollection(polygons , array = phi , edgecolors = 'none' , cmap = 'viridis')
-        colors.set_clim(0 , vmax)
-        ax.add_collection(colors)
-        ax.autoscale_view()
-        ax.set_aspect('equal')
-        ax.set_title(f'Strong / weak = {strength / weak:g}')
-        ax.set_xlabel('Easting (km)')
+        colors = _plot_flux_panel(ax , polygons , texas_edges , phi , vmax ,
+                                  f'Strong / weak = {strength / weak:g}')
 
     axes[0].set_ylabel('Northing (km)')
     fig.colorbar(colors , ax = axes , label = 'Scalar flux (model units)')
