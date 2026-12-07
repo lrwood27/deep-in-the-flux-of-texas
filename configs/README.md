@@ -1,35 +1,56 @@
 # Case inputs
 
-The implemented Texas runner reads a JSON case. Save the production inputs
-as `configs/texas.json` using this structure. Replace the `null` values with
-the team's confirmed inputs before running. The
-directions and weights below are the four-direction convention used in the
-constant verification case. Use the same quadrature as in the eigenvalue run.
+The Texas case file contains macroscopic cross sections and fission
+production coefficients in **cm⁻¹**, all evaluated at an incident neutron
+energy of 2 MeV. Use the same
+directions and weights for the eigenvalue and fixed-source calculations.
+[texas.json](texas.json)
 
-```json
-{
-  "sigma_t": [null, null, null, null, null, 0.0],
-  "sigma_s": [null, null, null, null, null, 0.0],
-  "nu_sigma_f": [null, null, null, null, null, 0.0],
-  "directions": [
-    [0.5773502691896258, 0.5773502691896258],
-    [-0.5773502691896258, 0.5773502691896258],
-    [-0.5773502691896258, -0.5773502691896258],
-    [0.5773502691896258, -0.5773502691896258]
-  ],
-  "weights": [3.141592653589793, 3.141592653589793, 3.141592653589793, 3.141592653589793],
-  "weak_source": null,
-  "strong_source": null,
-  "comparison_strong_source": null
-}
-```
+## Material data and units
 
-Cross-section entries follow material IDs 0 through 5 and use inverse model
-length units. Material 5 is void. Record the 2 MeV data source and length
-scaling alongside the case. If the tables are computed from microscopic
-data, also record the assumed densities and compositions. Source strengths
-are angle-integrated, with source ID 0 fixed at zero. The comparison holds
-the weak source fixed and changes the strong source strength.
+| Material ID | Reference material | Density (g/cm³) | Composition used |
+| --- | --- | ---: | --- |
+| 0 | Liquid water | 0.997 | H₂O stoichiometry with natural hydrogen and oxygen isotopes |
+| 1 | Graphite | 1.70 | Natural carbon using the reference graphite density and omitting trace impurities |
+| 2 | Elemental boron | 2.37 | 19.9 atom% B-10 and 80.1 atom% B-11 |
+| 3 | Low-enriched uranium metal | 18.944 | 5 wt% U-235 and 95 wt% U-238, using the reference LEU density |
+| 4 | Reference plutonium metal | 19.84 | PNNL material 268 isotope weight fractions |
+| 5 | Void | 0 | Zero cross sections and fission production |
+
+Densities follow PNNL materials 392, 69, 41, 384, and 268, respectively.
+Natural isotope fractions and isotope masses are from NIST. The LEU
+isotope fractions are the project's two-isotope approximation at 5 wt%
+U-235. [PNNL material compendium, Rev. 2](https://www.pnnl.gov/main/publications/external/technical_reports/PNNL-15870Rev2.pdf),
+[NIST isotope masses and abundances](https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl)
+
+Microscopic cross sections come from the 300 K pointwise ENDF/B-VIII.1
+neutron files processed with NJOY2016.79. At 2,000,000 eV, use MF 3 MT 1 for
+total, MT 2 plus MT 4 for elastic and inelastic scattering, and MT 18 for
+fission. Fission neutron yield is total $\nu$ from MF 1 MT 452 in the
+corresponding evaluation. The single-group model keeps scattered neutrons
+in the modeled group. [ENDF/B-VIII.1 neutron release](https://doi.org/10.11578/endf/2571019),
+[IAEA ENDF and PENDF files at the revision used](https://github.com/IAEA-NRDCNetwork/ENDF-PENDF-File/tree/56221e08af305b605334560df7b27c0d5d87caee/ENDF-B-VIII.1/n)
+
+For isotope $i$ with mass fraction $w_i$ and molar mass $M_i$ in g/mol,
+$N_i=\rho w_iN_A/M_i$ is its number density in atoms/cm³. The conversion
+from microscopic barns to macroscopic cm⁻¹ is
+
+$$
+\Sigma_x=10^{-24}\sum_i N_i\sigma_{x,i},
+\qquad
+\nu\Sigma_f=10^{-24}\sum_i N_i\nu_i\sigma_{f,i}.
+$$
+
+The geometry exporter maps 100,000 geographic meters to one model
+centimeter. Use the cross sections directly with those scaled lengths.
+
+## Fixed-source run
+
+Source strengths are hypothetical, angle-integrated values in model units.
+Source ID 0 is fixed at zero. The baseline uses `weak_source = 1.0` and
+`strong_source = 10.0` for a strong-to-weak ratio of 10:1. The comparison
+keeps the weak source at 1.0 and uses `comparison_strong_source = 20.0`
+for a ratio of 20:1.
 
 The default inputs are `data/processed/calculation_params_ref0.npz` and
 `data/processed/mesh_params_ref0.npz`, generated together from the same
