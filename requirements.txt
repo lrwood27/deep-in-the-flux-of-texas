@@ -6,3 +6,4 @@ meshio
 rasterio
 matplotlib
 requests
+numba

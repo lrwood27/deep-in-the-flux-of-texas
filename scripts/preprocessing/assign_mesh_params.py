@@ -7,6 +7,7 @@
 #Includes plot functions for the resulting mesh, elevation map, P.D. map, material map, and source map 
 
 
+import argparse
 import numpy as np
 from pathlib import Path #used for reading elevation files
 import meshio #used to read created mesh, get nodes, and get quad cell coordinates
@@ -34,7 +35,9 @@ POP_FILE = RAW_DATA_DIR / "population" / "usa_pd_2020_1km.tif"
 
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
-level = 0 #current mesh refinement level, manual input
+parser = argparse.ArgumentParser(description="Assign Texas material and source IDs.")
+parser.add_argument("--level", type=int, choices=range(3), default=0)
+level = parser.parse_args().level
 MESH_FILE = MESH_DIR / f"tx_mesh_ref{level}.msh"
 MESH_PARAMS_FILE = PROCESSED_DIR / f"mesh_params_ref{level}.npz"
 
@@ -123,18 +126,19 @@ for file_num, dem_path in enumerate(dem_files, start=1):
     with rasterio.open(dem_path) as dem:
         #longitude and latitude of quad centers, change from meters to the elevation file units
         center_long, center_lat = transform('EPSG:5070', dem.crs, centers[:,0], centers[:,1])
+        center_long = np.asarray(center_long)
+        center_lat = np.asarray(center_lat)
         
-        for i in range(len(quads)): #quad loop
-            #if i already got elevation data for this quad i skip the loop
-            if np.isfinite(cell_elevation[i]):
-                continue
+        # Select unassigned cells that overlap this tile before sampling.
+        left, bottom, right, top = dem.bounds
+        candidates = np.flatnonzero(
+            ~np.isfinite(cell_elevation)
+            & (center_long >= left) & (center_long < right)
+            & (center_lat > bottom) & (center_lat <= top)
+        )
+        for i in candidates:
             long = center_long[i] #assign current longitude and latitude
             lat = center_lat[i]
-
-            #skip quads that aren't in this elevation data region (geographic coordinates)
-            if not (dem.bounds.left <= long < dem.bounds.right 
-                    and dem.bounds.bottom < lat <= dem.bounds.top): 
-                continue
 
             row, col = dem.index(long, lat) #long/lat indices
                 

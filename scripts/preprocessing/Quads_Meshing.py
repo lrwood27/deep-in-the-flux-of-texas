@@ -5,6 +5,7 @@
 # Material and source ID assignments have been moved to a new script
 
 
+import argparse
 import numpy as np
 import geopandas as gpd #used to process Texas map and create boundaries
 #^^this uses the shapely module for its geometric objects!
@@ -158,7 +159,9 @@ h = 30000.
 
 #Amount of refinement levels for adding finer meshes
 #Refined meshes should multiply the amount of cells in the previous mesh by 4
-max_refinement_lvl = 0
+parser = argparse.ArgumentParser(description="Generate the Texas quadrilateral meshes.")
+parser.add_argument("--max-refinement-level", type=int, choices=range(3), default=0)
+max_refinement_lvl = parser.parse_args().max_refinement_level
 
 gmsh.initialize() #meshing time
 

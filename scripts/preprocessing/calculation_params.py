@@ -18,13 +18,13 @@ from collections import defaultdict #this speeds up my dictionary creation for i
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
-level = 0 #once again, manual input based on which refinement level you have for your current mesh
-MESH_PARAMS_FILE = PROCESSED_DIR / f"mesh_params_ref{level}.npz"
-
 parser = argparse.ArgumentParser(description="Export face geometry for the Texas quad sweep.")
+parser.add_argument("--level", type=int, choices=range(3), default=0)
 parser.add_argument("--geometry-only", action="store_true",
                     help="Export directly from the Gmsh mesh for homogeneous verification.")
 args = parser.parse_args()
+level = args.level
+MESH_PARAMS_FILE = PROCESSED_DIR / f"mesh_params_ref{level}.npz"
 
 if args.geometry_only:
     # The homogeneous test supplies its own materials, source, and inflow.

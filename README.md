@@ -76,6 +76,9 @@ See [verification/README.md](verification/README.md) for all cases, expected res
 
    Add `--panhandle-inflow VALUE` to prescribe angular flux per inward ordinate on the tagged panhandle faces. Use `--geometry` and `--mesh` for a different mesh level. The runner saves `flux.npz`, `texas_scalar_flux.png`, and `texas_flux_comparison.png` in `results/texas_fixed_source/` by default. Both figures use Viridis with a fixed square-root color scale.
 
+To regenerate the report cases and figures from the raw inputs, follow the
+[report figure workflow](results/README.md#regenerate-the-report-figures).
+
 To view the preprocessing maps, launch `scripts/preprocessing/assign_mesh_params.py` with `python -i` and call `mesh_map()`, `elev_map()`, `pop_map()`, `mat_map()`, or `source_map()`. The mesh, material, and source functions also save PNGs in the working directory.
 
 ## Numerical method
