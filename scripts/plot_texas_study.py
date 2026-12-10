@@ -34,6 +34,8 @@ def plot_maps(name, title, fields, geometries, meshes):
         geometry, mesh = geometries[level], meshes[level]
         neighbors = geometry['cell_neighbors']
         materials = geometry['cell_mat']
+        # To trace Texas, keep faces where a Texas cell meets void (material 5) or the edge
+        # of the mesh. Check for missing neighbors first since -1 indexes the last cell.
         inside = neighbors >= 0
         neighbor_is_texas = np.zeros(neighbors.shape, dtype=bool)
         neighbor_is_texas[inside] = materials[neighbors[inside]] != 5
@@ -55,6 +57,8 @@ def coarse_parents(coarse_mesh, fine_mesh, coarse_areas, fine_areas):
     x, y = coarse_mesh['nodes'].T
     lookup = Triangulation(x, y, triangles).get_trifinder()
     fine_x, fine_y = fine_mesh['centers'].T
+    # Triangles 0 and 1 came from quad 0, 2 and 3 from quad 1, and so on.
+    # For each fine cell center, integer division by 2 takes its triangle ID back to the parent quad.
     parents = lookup(fine_x, fine_y) // 2
     assert np.all(parents >= 0)
     np.testing.assert_array_equal(np.bincount(parents, minlength=len(quads)), 4)
@@ -64,6 +68,8 @@ def coarse_parents(coarse_mesh, fine_mesh, coarse_areas, fine_areas):
 
 
 def relative_difference(older, newer, weights):
+    # Sum the absolute changes by cell area so increases and decreases both count.
+    # The newer flux integrated over Texas sets the scale for that change.
     return np.dot(weights, np.abs(newer - older)) / np.dot(weights, np.abs(newer))
 
 
@@ -111,9 +117,12 @@ def main():
         texas = g['cell_mat'] != 5
         fine_texas = f['cell_mat'] != 5
         np.testing.assert_array_equal(texas[parents], fine_texas)
+        # To compare flux on the same footprint, average the four children in each coarse cell by area.
         parent_areas = np.bincount(parents, weights=fine_areas)
         projected = np.bincount(parents, weights=fine_areas * results[fine, order]['baseline']) / parent_areas
         change = relative_difference(results[coarse, order]['baseline'][texas], projected[texas], coarse_areas[texas])
+        # Sampling elevation and population at the new centers can change the IDs. Measure
+        # how much Texas area got a different material or source ID from its parent.
         reclassified = [np.average(f[key][fine_texas] != g[key][parents[fine_texas]],
                                    weights=fine_areas[fine_texas])
                         for key in ('cell_mat', 'cell_source')]

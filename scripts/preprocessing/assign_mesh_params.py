@@ -91,6 +91,7 @@ print('Void cells:', np.count_nonzero(void_bool)) #we already made the void bool
 
 #calculating area centroids of the quadrilaterals, in EPSG:5070 meters
 #centroids are used to analyze elevation/population density data at a single point
+#refining the mesh gives us new centroids, so a smaller cell can sample a different material or source bin
 #uses the general polygon centroid formula
 centers = np.zeros((len(quads), 2))
 

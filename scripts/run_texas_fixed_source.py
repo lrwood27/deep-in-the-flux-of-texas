@@ -48,6 +48,7 @@ def _save_flux_plots(output, polygons, material_ids, neighbors, fluxes, ratios):
 
     baseline = fluxes[0]
     fig, ax = plt.subplots(figsize=(6.5, 5.5), layout='constrained')
+    # the square-root scale gives low flux values more of the color range so we can see them on the map
     norm = PowerNorm(FLUX_GAMMA, vmin=0, vmax=baseline.max())
     colors = _plot_flux_panel(ax, polygons, texas_edges, baseline, norm,
                               f'Texas baseline (strong / weak = {ratios[0]:g})')

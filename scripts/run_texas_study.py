@@ -26,12 +26,14 @@ def upstream_order(upstream):
     for cell in range(n_cells):
         for neighbor in upstream[cell]:
             if neighbor >= 0:
+                # this cell needs flux from neighbor, so add it to that neighbor's list of waiting cells
                 pending[cell] += 1
                 downstream[edge] = cell
                 following[edge] = first[neighbor]
                 first[neighbor] = edge
                 edge += 1
 
+    # pending counts incoming neighbors. We can start with cells that have none.
     order = np.empty(n_cells, dtype=np.int32)
     count = 0
     for cell in range(n_cells):
@@ -40,10 +42,12 @@ def upstream_order(upstream):
             count += 1
     index = 0
     while index < count:
+        # first and following let us visit just the cells waiting on this one
         edge = first[order[index]]
         while edge >= 0:
             cell = downstream[edge]
             pending[cell] -= 1
+            # once the last incoming neighbor is accounted for, add this cell to the ready list
             if pending[cell] == 0:
                 order[count] = cell
                 count += 1
@@ -60,12 +64,15 @@ def sweep_compiled(source, areas, order, upstream, coefficients, loss, beam):
     angular_flux = np.empty((len(order), len(areas)))
     for direction in range(len(order)):
         for cell in order[direction]:
+            # start with inflow from the panhandle, then add flux crossing each incoming interior face
             inflow = beam[direction, cell]
             for face in range(4):
                 neighbor = upstream[direction, cell, face]
                 if neighbor >= 0:
                     inflow += coefficients[direction, cell, face] * angular_flux[direction, neighbor]
+            # step differencing uses this one cell flux on all its outgoing faces
             angular_flux[direction, cell] = (source[cell, direction] * areas[cell] + inflow) / loss[direction, cell]
+    # the solvers expect a row per cell and a column per direction
     return angular_flux.T
 
 
@@ -76,6 +83,7 @@ def geometry(level):
 
 def boundary_current(mesh, directions, weights):
     tags = mesh['face_bc'] == 1
+    # for unit angular inflow, sum the inward normal components using angle weights and face lengths
     inward = np.maximum(0, -(mesh['normals'][tags] @ directions.T))
     return float(mesh['face_lengths'][tags] @ (inward @ weights))
 
@@ -85,12 +93,14 @@ def make_s6():
     low, mid, high = 0.2666355, 0.6815076, 0.9261808
     directions = []
     weights = []
+    # permute the 3D cosines, then keep x and y for the 2D sweep. Both signs of z give the same path here.
     for cosines, weight in [((low, low, high), 0.1761263), ((low, mid, mid), 0.1572071)]:
         for x, y, z in sorted(set(permutations(cosines))):
             magnitude = np.sqrt(x*x + y*y + z*z)
             for sx, sy in product((-1, 1), repeat=2):
                 directions.append([sx * x / magnitude, sy * y / magnitude])
                 weights.append(weight)
+    # the weights still cover the full solid angle, so their sum is 4*pi
     weights = 4 * np.pi * np.array(weights) / sum(weights)
     assert len(directions) == 24
     return {'directions': directions, 'weights': weights.tolist()}
@@ -110,6 +120,7 @@ def run_case(level, angular_order, case, target_current, destination):
     total, scatter, fission = [np.array(case[key])[ids] for key in ('sigma_t', 'sigma_s', 'nu_sigma_f')]
     baseline_source = np.array([0.0, case['weak_source'], case['strong_source']])[mesh['cell_source']]
     comparison_source = np.array([0.0, case['weak_source'], case['comparison_strong_source']])[mesh['cell_source']]
+    # scale the beam so the same total current enters the panhandle on every mesh and quadrature
     amplitude = target_current / boundary_current(mesh, directions, weights)
 
     n = len(areas)
@@ -120,11 +131,13 @@ def run_case(level, angular_order, case, target_current, destination):
     loss = np.empty((m, n))
     incoming_beam = np.empty((m, n))
     for i, direction in enumerate(directions):
+        # a negative dot product means the direction points into the cell across that face
         projection = mesh['normals'] @ direction
         streaming = mesh['face_lengths'] * projection
         upstream[i] = np.where(projection < 0, neighbors, -1)
         order[i] = upstream_order(upstream[i])
         coefficients[i] = np.where(projection < 0, -streaming, 0.0)
+        # collisions and streaming out through the faces both contribute to the loss in the cell balance
         loss[i] = total * areas + np.sum(np.where(projection > 0, streaming, 0.0), axis=1)
         incoming_beam[i] = amplitude * np.sum(np.where(tags, coefficients[i], 0.0), axis=1)
 
@@ -141,6 +154,7 @@ def run_case(level, angular_order, case, target_current, destination):
     check_error = float(np.max(np.abs(actual - expected)))
     print(f'Level {level} S{angular_order}: original sweep matched within {check_error:.3g}.', flush=True)
 
+    # use vacuum inflow to find k_eff from the system's own neutron production
     beam = np.zeros_like(incoming_beam)
     sweeps = 0
     start = perf_counter()
@@ -159,6 +173,7 @@ def run_case(level, angular_order, case, target_current, destination):
     if not 0 < keff < 1:
         raise ValueError('The source-driven case requires a subcritical eigenvalue.')
 
+    # turn the beam on for both population-source runs using the same sweep order
     beam[:] = incoming_beam
     baseline, baseline_changes = solve_fixed_source(sweep, weights, scatter, fission, baseline_source)
     comparison, comparison_changes = solve_fixed_source(sweep, weights, scatter, fission, comparison_source)

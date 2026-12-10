@@ -98,6 +98,7 @@ def _prepare_quad_directions(cell_areas, face_lengths, normals, cell_neighbors,
     """Compute the upstream order and fixed balance terms for each direction."""
     n_cells = len(cell_areas)
     # The collision term in the cell balance is the same for every direction.
+    # In a void cell this term is zero, so neutrons stream through without collisions.
     collision = sigma_t * cell_areas
     prepared_directions = []
 
@@ -116,6 +117,7 @@ def _prepare_quad_directions(cell_areas, face_lengths, normals, cell_neighbors,
         incoming = [[] for _ in range(n_cells)]
         downstream = [[] for _ in range(n_cells)]
         pending = [0] * n_cells
+        # Pair the cell and face indices from nonzero to visit each incoming face once.
         for cell, face in zip(*np.nonzero(face_dots < 0)):
             neighbor = cell_neighbors[cell, face]
             # The minus sign turns an incoming coefficient into a magnitude.

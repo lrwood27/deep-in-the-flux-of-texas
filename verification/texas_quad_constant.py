@@ -47,6 +47,7 @@ def main(mesh_file=None):
     boundary_inflow = np.zeros((n_cells, 4, len(directions)))
     for m, direction in enumerate(directions):
         incoming_faces = (normals @ direction) < 0
+        # This slice is a view, so assigning through it fills direction m in the original array.
         inflow_for_direction = boundary_inflow[:, :, m]
         inflow_for_direction[exterior_faces & incoming_faces] = exact_psi
 

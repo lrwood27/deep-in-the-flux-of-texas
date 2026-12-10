@@ -59,6 +59,7 @@ cell_neighbors = np.full((n_cells, 4), -1, dtype=int)
  # ^ recording each cell's 4 neighbors, if -1 is leftover after iteration then it is a boundary cell
 boundary_cells = [] #recording boundary cells as well in case it is needed
 transport_nodes = nodes/m_to_cm_scaler #applying the scale to the node coordinates
+#using these scaled nodes gives face lengths in model cm and cell areas in model cm^2
 cell_areas = np.zeros(n_cells) #getting area for each cell
 
 

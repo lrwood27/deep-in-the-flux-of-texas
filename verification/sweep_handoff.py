@@ -35,6 +35,8 @@ def main():
     zero_inflow_sweep = initialize_quad_sweep(areas , lengths , normals , neighbors ,
                                               directions , sigma_t , boundary_inflow = inflow)
     unit_source = np.ones((2 , 2))
+    # With unit source and unit coefficients, (1 + inflow)/2 gives 0.5, then 0.75.
+    # Reversing direction swaps which cell the neutrons reach first.
     vacuum_flux = sweep(unit_source)
     np.testing.assert_allclose(vacuum_flux , [[0.5 , 0.75] , [0.75 , 0.5]])
     np.testing.assert_array_equal(zero_inflow_sweep(unit_source) , vacuum_flux)
@@ -86,6 +88,7 @@ def main():
 
     ### Eigenvalue update checks ###
     np.testing.assert_allclose(phi , [0.2 , 0.425])
+    # Production was 1.0 and is now 0.2*0.2 + 0.4*0.425 = 0.21 after one sweep.
     np.testing.assert_allclose(new_keff , 0.21)
     np.testing.assert_allclose(np.sum(new_source * scale * areas) , 1.0)
     print('PASS: sweep callback and eigenvalue helper update agree with the hand calculation.')

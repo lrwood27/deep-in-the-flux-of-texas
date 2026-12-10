@@ -110,6 +110,7 @@ simple_tx = new_tx.simplify(tolerance=simplify_tolerance, preserve_topology=True
 #shapely has a convex hull function
 hull = simple_tx.convex_hull
 #^separate geometry enclosing texas
+#particles can cross a gap in the texas outline through the void and enter texas again
 
 
 #Numbering region IDs + boundary so that cells do not overlap betw. tx & the void

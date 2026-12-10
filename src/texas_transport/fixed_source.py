@@ -58,6 +58,8 @@ def solve_fixed_source(sweep , weights , sigma_s , nu_sigma_f , external_source 
 
     ### Source iteration ###
     for _ in range(max_iterations):
+        # The first sweep starts with the external source and any prescribed inflow.
+        # Later sweeps use the previous flux to compute the scattering and fission sources.
         scattering_source = sigma_s * phi
         fission_source = nu_sigma_f * phi
         source_per_angle = (external_source + scattering_source + fission_source) / weight_sum
@@ -78,6 +80,7 @@ def solve_fixed_source(sweep , weights , sigma_s , nu_sigma_f , external_source 
 
         ### Scalar flux and convergence ###
         new_phi = np.sum(psi * weights , axis = 1) # Sum over directions to get one value per cell.
+        # Scale the largest cell-by-cell change by the larger of the old and new peak fluxes.
         flux_scale = max(np.max(np.abs(new_phi)) , np.max(np.abs(phi)))
         if flux_scale > 0:
             relative_change = np.max(np.abs(new_phi - phi)) / flux_scale

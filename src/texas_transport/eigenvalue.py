@@ -74,6 +74,7 @@ def update_keff(old_keff , old_total , new_total , target_total = 1.0):  # Retur
             raise ValueError('Inputs should be greater than zero.')
 
     ### Calculations ###
+    # If total fission production grows between outer iterations, k grows by the same factor.
     ratio = new_total / old_total
     new_keff = ratio * old_keff
 
@@ -138,6 +139,7 @@ def check_eigenvalue_convergence(old_keff , new_keff , old_source , new_source ,
     new_source_contribution = new_source * cell_areas # Finds (new) source contribution in each individual cell
     new_source_contribution /= np.sum(new_source_contribution) # Normalizes to one
 
+    # Compare source shapes by adding the absolute change in each cell's share of production.
     source_change = np.sum(np.abs(new_source_contribution - old_source_contribution))
 
     if rel_k_change > k_tolerance or source_change > source_tolerance:
@@ -213,6 +215,7 @@ def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas ,
     weight_sum = np.sum(weights)
 
     for _ in range(max_iterations):
+        # Hold fission/k fixed while the inner sweeps update scattering from the latest flux.
         fission_term = old_source / old_keff
 
     ### Inner Scattering Iteration
@@ -227,6 +230,7 @@ def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas ,
 
             # Sweep all directions after every source column has been filled.
             angular_flux = sweep(angular_source)
+            # Each row is one cell. Its dot product with the weights sums flux over directions.
             new_scalar_flux = angular_flux @ weights
 
             # Compare for convergence
@@ -247,6 +251,8 @@ def scaled_power_iteration(sweep , weights , sigma_s , nu_sigma_f , cell_areas ,
         if converged:
             return float(new_keff)
 
+        # The eigenproblem leaves the flux magnitude arbitrary. Scale all three together
+        # so the next iteration starts with unit total production and the same spatial shape.
         scalar_flux = scalar_flux * normalization_factor
         old_source = new_source * normalization_factor
         old_total = new_total * normalization_factor
